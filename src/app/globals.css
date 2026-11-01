@@ -1,0 +1,133 @@
+@import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
+
+:root {
+  --bg-canvas: #09090b;
+  --border-hairline: #1f1f23;
+  --border-hairline-subtle: #18181b;
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+  --accent-emerald: #10b981;
+  --accent-cyan: #0ea5e9;
+  --accent-amber: #f59e0b;
+  --accent-crimson: #ef4444;
+}
+
+html.light,
+[data-theme="light"] {
+  --bg-canvas: #fafafa;
+  --border-hairline: #e4e4e7;
+  --border-hairline-subtle: #f4f4f5;
+  --text-primary: #09090b;
+  --text-secondary: #52525b;
+  --text-muted: #71717a;
+  --accent-emerald: #059669;
+  --accent-cyan: #0284c7;
+  --accent-amber: #d97706;
+  --accent-crimson: #dc2626;
+}
+
+@theme {
+  --color-canvas: var(--bg-canvas);
+  --color-hairline: var(--border-hairline);
+  --color-hairline-subtle: var(--border-hairline-subtle);
+  --color-primary: var(--text-primary);
+  --color-secondary: var(--text-secondary);
+  --color-muted: var(--text-muted);
+}
+
+/* Base Body Styles */
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Zero-Glow Rule: Explicit reset of shadows for architectural space-based aesthetic */
+*, *::before, *::after {
+  box-shadow: none !important;
+}
+
+/* Custom Scrollbars: Hairline, flat, matte */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-hairline);
+  border-radius: 0px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* Monospace Tabular Figures for rule indices, metrics, and timestamps */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Swiss Typographic Section Headers */
+.section-header {
+  font-size: 11px;
+  line-height: 1rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+/* Structural Hairline Utilities */
+.hairline-b {
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.hairline-t {
+  border-top: 1px solid var(--border-hairline);
+}
+
+.hairline-r {
+  border-right: 1px solid var(--border-hairline);
+}
+
+.hairline-l {
+  border-left: 1px solid var(--border-hairline);
+}
+
+.hairline-border {
+  border: 1px solid var(--border-hairline);
+}
+
+/* React Flow Visual Canvas Overrides */
+.react-flow__renderer {
+  background-color: var(--bg-canvas) !important;
+}
+
+.react-flow__node {
+  box-shadow: none !important;
+  border-radius: 2px !important;
+}
+
+.react-flow__handle {
+  width: 7px !important;
+  height: 7px !important;
+  border-radius: 0px !important;
+  border: 1px solid var(--border-hairline) !important;
+  background-color: var(--text-muted) !important;
+}
+
+.react-flow__edge-path {
+  stroke-width: 1.25px !important;
+}
+
+.react-flow__attribution {
+  display: none !important;
+}
