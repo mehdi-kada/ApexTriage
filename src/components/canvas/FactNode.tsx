@@ -5,70 +5,80 @@ import { Handle, Position } from '@xyflow/react';
 import { FactNodeData } from '@/lib/engine/graph-layout';
 
 const CATEGORY_LABELS: Record<string, string> = {
-  observation: 'OBSERVATION',
-  context: 'CONTEXT',
-  resource: 'RESOURCE',
-  intermediate: 'INTERMEDIATE',
-  goal: 'GOAL',
+  observation: 'Sensor',
+  context: 'Context',
+  resource: 'Resource',
+  intermediate: 'Derived',
+  goal: 'Goal',
 };
 
 export const FactNode = memo(({ data }: { data: FactNodeData }) => {
   const { fact, status, isActive, language = 'en', hasTargetHandle, hasSourceHandle } = data;
 
-  // Determine styling classes based on state
   let borderClass = 'border-hairline';
   let bgClass = 'bg-canvas';
-  let indicatorColor = 'bg-zinc-600';
-  let statusText = 'INACTIVE';
+  let indicatorColor = 'bg-zinc-500';
+  let statusText = 'Off';
+  let statusColor = 'text-muted';
 
   switch (status) {
     case 'initial_proven':
       borderClass = 'border-emerald-500/80';
-      bgClass = 'bg-zinc-950/80';
+      bgClass = 'bg-surface';
       indicatorColor = 'bg-emerald-500';
-      statusText = 'INITIAL FACT';
+      statusText = 'Active';
+      statusColor = 'text-emerald-500';
       break;
     case 'deduced_phase1':
       borderClass = 'border-sky-500/80';
-      bgClass = 'bg-zinc-950/80';
+      bgClass = 'bg-surface';
       indicatorColor = 'bg-sky-500';
-      statusText = 'P1 · FWD';
+      statusText = 'Phase 1';
+      statusColor = 'text-sky-500';
       break;
     case 'proven_backward':
       borderClass = 'border-emerald-500';
-      bgClass = 'bg-zinc-950/90';
+      bgClass = 'bg-surface';
       indicatorColor = 'bg-emerald-500';
-      statusText = 'PROVEN P2';
+      statusText = 'Proven';
+      statusColor = 'text-emerald-500';
       break;
     case 'active':
       borderClass = 'border-amber-500';
       bgClass = 'bg-amber-500/10';
       indicatorColor = 'bg-amber-500';
-      statusText = 'EVALUATING';
+      statusText = 'Checking';
+      statusColor = 'text-amber-500';
       break;
     case 'blocked':
       borderClass = 'border-red-500/80';
-      bgClass = 'bg-red-950/20';
+      bgClass = 'bg-red-500/10';
       indicatorColor = 'bg-red-500';
-      statusText = 'UNPROVEN';
+      statusText = 'Missing';
+      statusColor = 'text-red-500';
       break;
     case 'unvisited':
     default:
       borderClass = 'border-hairline';
-      bgClass = 'bg-canvas';
-      indicatorColor = 'bg-zinc-600';
-      statusText = 'INACTIVE';
+      bgClass = 'bg-canvas opacity-75';
+      indicatorColor = 'bg-zinc-500';
+      statusText = hasTargetHandle ? 'Idle' : 'Off';
+      statusColor = 'text-muted';
       break;
   }
 
   const categoryLabel =
-    CATEGORY_LABELS[fact.category] ?? fact.category.toUpperCase();
+    CATEGORY_LABELS[fact.category] ?? fact.category;
 
   return (
     <div
-      className={`relative w-[230px] rounded-[2px] ${
-        status === 'active' || isActive ? 'border-[1.5px] border-amber-500' : `border ${borderClass}`
-      } ${bgClass} p-2.5 transition-colors duration-150 select-none`}
+      className={`relative w-[220px] rounded-[2px] ${
+        status === 'active' || isActive
+          ? 'border-[1.5px] border-amber-500'
+          : `border ${borderClass}`
+      } ${bgClass} px-3 py-2.5 transition-colors duration-150 select-none ${
+        !hasTargetHandle ? 'cursor-pointer hover:border-emerald-500/60' : ''
+      }`}
     >
       {/* Target Handle (Left) */}
       {hasTargetHandle && (
@@ -79,44 +89,22 @@ export const FactNode = memo(({ data }: { data: FactNodeData }) => {
         />
       )}
 
-      {/* Top Metadata Header */}
-      <div className="flex items-center justify-between font-mono text-[9px] mb-1.5 leading-none">
-        <span className="text-muted tracking-wider uppercase">
+      {/* Top Header: Type & Status */}
+      <div className="flex items-center justify-between text-[10px] mb-1 leading-none">
+        <span className="text-muted font-mono uppercase tracking-wider">
           {categoryLabel}
         </span>
-        <div className="flex items-center space-x-1.5">
-          <span className={`w-1.5 h-1.5 rounded-none ${indicatorColor}`} />
-          <span
-            className={`font-semibold tracking-tight ${
-              status === 'blocked'
-                ? 'text-red-400'
-                : status === 'active'
-                ? 'text-amber-400'
-                : status === 'deduced_phase1'
-                ? 'text-sky-400'
-                : status === 'initial_proven' || status === 'proven_backward'
-                ? 'text-emerald-400'
-                : 'text-muted'
-            }`}
-          >
+        <div className="flex items-center gap-1.5 font-mono">
+          <span className={`w-1.5 h-1.5 ${indicatorColor}`} />
+          <span className={`font-semibold ${statusColor}`}>
             {statusText}
           </span>
         </div>
       </div>
 
       {/* Main Fact Label */}
-      <div className="font-sans font-medium text-xs text-primary leading-snug line-clamp-2">
+      <div className="font-sans font-medium text-xs text-primary leading-snug">
         {fact.label[language]}
-      </div>
-
-      {/* Monospace Fact ID Sub-row */}
-      <div className="mt-1.5 pt-1 border-t border-hairline/60 flex items-center justify-between text-[10px] font-mono text-muted">
-        <span className="truncate">{fact.id}</span>
-        {fact.mutuallyExclusiveWith && fact.mutuallyExclusiveWith.length > 0 && (
-          <span className="text-zinc-500 text-[9px] ml-1 uppercase" title="Mutual exclusion">
-            [mutex]
-          </span>
-        )}
       </div>
 
       {/* Source Handle (Right) */}

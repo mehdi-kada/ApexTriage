@@ -8,7 +8,6 @@ import {
   BackgroundVariant,
   useReactFlow,
   Node,
-  Edge,
 } from '@xyflow/react';
 import { FactDefinition, RuleDefinition, ReasoningStep, Language } from '@/lib/engine/types';
 import { DICTIONARY } from '@/lib/i18n';
@@ -27,6 +26,7 @@ export interface InferenceGraphCanvasProps {
   allSteps: ReasoningStep[];
   language: Language;
   theme?: 'dark' | 'light';
+  onToggleFact?: (factId: string) => void;
 }
 
 const nodeTypes = {
@@ -43,6 +43,7 @@ function InnerGraphCanvas({
   currentStepIndex,
   allSteps,
   language,
+  onToggleFact,
 }: InferenceGraphCanvasProps) {
   const { zoomIn, zoomOut, fitView } = useReactFlow();
   const t = DICTIONARY[language].canvas;
@@ -74,12 +75,25 @@ function InnerGraphCanvas({
     fitView({ padding: 0.15, duration: 300 });
   }, [fitView]);
 
+  const handleNodeClick = useCallback(
+    (_: React.MouseEvent, node: Node) => {
+      if (!onToggleFact || node.type !== 'factNode') return;
+      const data = node.data as { fact?: FactDefinition; hasTargetHandle?: boolean };
+      // Allow clicking any base/input fact node directly on the graph to toggle it
+      if (data.fact && !data.hasTargetHandle) {
+        onToggleFact(data.fact.id);
+      }
+    },
+    [onToggleFact]
+  );
+
   return (
     <div className="relative w-full h-full min-h-0 flex-1 overflow-hidden select-none bg-canvas">
       <ReactFlow
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
+        onNodeClick={handleNodeClick}
         fitView
         minZoom={0.2}
         maxZoom={1.8}
@@ -96,8 +110,8 @@ function InnerGraphCanvas({
         />
       </ReactFlow>
 
-      {/* Space-Based Architectural Controls Bar */}
-      <div className="absolute top-4 right-4 z-10 flex items-center border border-hairline bg-canvas divide-x divide-hairline">
+      {/* Zoom & Fit Controls */}
+      <div className="absolute top-3 right-3 z-10 flex items-center border border-hairline bg-canvas divide-x divide-hairline">
         <button
           type="button"
           onClick={() => zoomIn({ duration: 200 })}
@@ -127,33 +141,29 @@ function InnerGraphCanvas({
         </button>
       </div>
 
-      {/* Space-Based Matte Legend (Bottom Left) */}
-      <div className="absolute bottom-4 left-4 z-10 p-3 border border-hairline bg-canvas font-mono text-[10px] space-y-1.5 max-w-xs pointer-events-auto">
-        <div className="text-muted tracking-wider uppercase font-semibold text-[9px] mb-1">
-          {t.legendTitle}
-        </div>
-        <div className="grid grid-cols-2 gap-x-3 gap-y-1">
-          <div className="flex items-center space-x-1.5">
-            <span className="w-1.5 h-1.5 bg-emerald-500 rounded-none shrink-0" />
-            <span className="text-secondary truncate">{t.legendInitial}</span>
+      {/* Compact Single-Row Legend Bar */}
+      <div className="absolute bottom-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 border border-hairline bg-canvas/95 text-[11px] pointer-events-auto">
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="flex items-center gap-1.5">
+            <span className="w-2 h-2 bg-emerald-500 inline-block" />
+            <span className="text-secondary">Active / Proven</span>
           </div>
-          <div className="flex items-center space-x-1.5">
-            <span className="w-1.5 h-1.5 bg-sky-500 rounded-none shrink-0" />
-            <span className="text-secondary truncate">{t.legendPhase1}</span>
+          <div className="flex items-center gap-1.5">
+            <span className="w-2 h-2 bg-sky-500 inline-block" />
+            <span className="text-secondary">Phase 1 (Forward)</span>
           </div>
-          <div className="flex items-center space-x-1.5">
-            <span className="w-1.5 h-1.5 bg-amber-500 rounded-none shrink-0" />
-            <span className="text-secondary truncate">{t.legendPhase2}</span>
+          <div className="flex items-center gap-1.5">
+            <span className="w-2 h-2 bg-amber-500 inline-block" />
+            <span className="text-secondary">Checking</span>
           </div>
-          <div className="flex items-center space-x-1.5">
-            <span className="w-1.5 h-1.5 bg-red-500 rounded-none shrink-0" />
-            <span className="text-secondary truncate">{t.legendBlocked}</span>
-          </div>
-          <div className="flex items-center space-x-1.5 col-span-2 pt-0.5 border-t border-hairline/60">
-            <span className="text-secondary font-bold mr-1">∧</span>
-            <span className="text-muted truncate">{t.andLogicGate}</span>
+          <div className="flex items-center gap-1.5">
+            <span className="w-2 h-2 bg-red-500 inline-block" />
+            <span className="text-secondary">Missing / Blocked</span>
           </div>
         </div>
+        <span className="text-[10px] text-muted hidden sm:inline">
+          Click any left-column input node to toggle it
+        </span>
       </div>
     </div>
   );
