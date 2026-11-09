@@ -55,9 +55,6 @@ export function computeTopologicalDepths(
   const factDepths: Record<string, number> = {};
   const ruleDepths: Record<string, number> = {};
 
-  // Facts that are conclusions of at least one rule
-  const conclusionFactIds = new Set(rules.map((r) => r.conclusion));
-
   // Initialize base facts to depth 0, others to 0
   for (const f of facts) {
     factDepths[f.id] = 0;

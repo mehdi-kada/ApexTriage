@@ -3,7 +3,9 @@
 
 :root {
   --bg-canvas: #09090b;
-  --border-hairline: #1f1f23;
+  --bg-surface: #121215;
+  --bg-surface-hover: #18181c;
+  --border-hairline: #222227;
   --border-hairline-subtle: #18181b;
   --text-primary: #f4f4f5;
   --text-secondary: #a1a1aa;
@@ -17,10 +19,12 @@
 html.light,
 [data-theme="light"] {
   --bg-canvas: #fafafa;
+  --bg-surface: #f4f4f5;
+  --bg-surface-hover: #e4e4e7;
   --border-hairline: #e4e4e7;
-  --border-hairline-subtle: #f4f4f5;
+  --border-hairline-subtle: #f0f0f2;
   --text-primary: #09090b;
-  --text-secondary: #52525b;
+  --text-secondary: #3f3f46;
   --text-muted: #71717a;
   --accent-emerald: #059669;
   --accent-cyan: #0284c7;
@@ -30,6 +34,8 @@ html.light,
 
 @theme {
   --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-surface-hover: var(--bg-surface-hover);
   --color-hairline: var(--border-hairline);
   --color-hairline-subtle: var(--border-hairline-subtle);
   --color-primary: var(--text-primary);

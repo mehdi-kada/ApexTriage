@@ -13,7 +13,6 @@ import {
   TP3_RULES,
   DEFAULT_INITIAL_FACT_IDS,
   DEFAULT_TARGET_GOAL_ID,
-  SCENARIO_PRESETS,
   getGoals,
   resolveMutualExclusions,
 } from '@/lib/engine/tp3-knowledge-base';
@@ -25,7 +24,7 @@ import { RuleBuilderModal } from '@/components/sidebar/RuleBuilderModal';
 import { InferenceGraphCanvas } from '@/components/canvas/InferenceGraphCanvas';
 import { SubGoalTreeView } from '@/components/canvas/SubGoalTreeView';
 import { AnalyticalInspector } from '@/components/inspector/AnalyticalInspector';
-import { GitBranch, Network, FolderTree } from 'lucide-react';
+import { Network, FolderTree } from 'lucide-react';
 
 export default function Home() {
   // --------------------------------------------------------------------------
@@ -213,9 +212,12 @@ export default function Home() {
   };
 
   const handleAddFact = (newFact: FactDefinition) => {
-    setFacts((prev) => [...prev, newFact]);
+    const updatedFacts = [...facts, newFact];
+    setFacts(updatedFacts);
     if (newFact.defaultInitial) {
-      setActiveFactIds((prev) => [...prev, newFact.id]);
+      setActiveFactIds((prev) =>
+        resolveMutualExclusions(prev, newFact.id, updatedFacts)
+      );
     }
   };
 
@@ -225,6 +227,9 @@ export default function Home() {
     setRules((prev) =>
       prev.filter((r) => r.conclusion !== factId && !r.premises.includes(factId))
     );
+    if (targetGoalId === factId) {
+      setTargetGoalId(DEFAULT_TARGET_GOAL_ID);
+    }
   };
 
   const handleResetDefaults = () => {
@@ -285,49 +290,40 @@ export default function Home() {
 
         {/* Center Visual Reasoning Canvas (6 cols) */}
         <section className="col-span-6 flex flex-col min-h-0 relative border-r border-hairline bg-canvas">
-          {/* Header bar of Center Canvas */}
-          <div className="h-9 border-b border-hairline flex items-center justify-between px-4 shrink-0 bg-canvas">
-            <div className="flex items-center space-x-3">
-              <span className="section-header flex items-center space-x-2">
-                <GitBranch className="w-3.5 h-3.5 text-zinc-400" />
-                <span>02 · {t.canvas.topologyTitle}</span>
-              </span>
-
-              {/* View Switcher Tabs (AND/OR Graph vs Sub-Goal Tree) */}
-              <div className="flex items-center border border-hairline divide-x divide-hairline">
-                <button
-                  type="button"
-                  onClick={() => setCanvasTab('graph')}
-                  className={`flex items-center space-x-1.5 px-2.5 py-0.5 font-mono text-[11px] font-semibold transition-colors ${
-                    canvasTab === 'graph'
-                      ? 'bg-zinc-800 text-primary'
-                      : 'text-muted hover:text-primary bg-canvas'
-                  }`}
-                >
-                  <Network className="w-3 h-3" />
-                  <span>{t.canvas.tabGraph}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCanvasTab('tree')}
-                  className={`flex items-center space-x-1.5 px-2.5 py-0.5 font-mono text-[11px] font-semibold transition-colors ${
-                    canvasTab === 'tree'
-                      ? 'bg-zinc-800 text-primary'
-                      : 'text-muted hover:text-primary bg-canvas'
-                  }`}
-                >
-                  <FolderTree className="w-3 h-3" />
-                  <span>{t.canvas.tabTree}</span>
-                </button>
-              </div>
+          {/* Unified Header + Step Status Bar */}
+          <div className="h-10 border-b border-hairline flex items-center justify-between px-4 gap-4 shrink-0 bg-canvas">
+            {/* View Switcher (Graph vs Goal Tree) */}
+            <div className="flex items-center bg-surface border border-hairline p-0.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setCanvasTab('graph')}
+                className={`flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-medium transition-colors ${
+                  canvasTab === 'graph'
+                    ? 'bg-canvas text-primary border border-hairline font-semibold'
+                    : 'text-muted hover:text-primary border border-transparent'
+                }`}
+              >
+                <Network className="w-3.5 h-3.5" />
+                <span>Graph</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setCanvasTab('tree')}
+                className={`flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-medium transition-colors ${
+                  canvasTab === 'tree'
+                    ? 'bg-canvas text-primary border border-hairline font-semibold'
+                    : 'text-muted hover:text-primary border border-transparent'
+                }`}
+              >
+                <FolderTree className="w-3.5 h-3.5" />
+                <span>Goal Tree</span>
+              </button>
             </div>
-          </div>
 
-          {/* Scrubber Step Status Banner */}
-          <div className="h-10 border-b border-hairline px-4 flex items-center justify-between font-mono text-xs bg-canvas shrink-0">
-            <div className="flex items-center space-x-2 truncate">
+            {/* Current Step Summary */}
+            <div className="flex items-center gap-2 min-w-0 text-xs">
               <span
-                className={`w-2 h-2 rounded-none shrink-0 ${
+                className={`w-2 h-2 shrink-0 ${
                   currentStep?.phase === 'forward_immediate'
                     ? 'bg-sky-500'
                     : isGoalProvenAtStep
@@ -337,18 +333,11 @@ export default function Home() {
                     : 'bg-amber-500'
                 }`}
               />
-              <span className="font-semibold text-primary uppercase truncate text-[11px]">
-                {currentStep
-                  ? `${t.header.stepWord} ${currentStep.stepNumber} : ${currentStep.action}`
-                  : t.header.initializing}
+              <span className="font-mono text-muted shrink-0">
+                {currentStep ? `Step ${currentStep.stepNumber}:` : ''}
               </span>
-              <span className="text-muted text-[11px] hidden lg:inline truncate">
-                — {currentStep ? currentStep.explanation[language] : ''}
-              </span>
-            </div>
-            <div className="flex items-center space-x-2 shrink-0 text-[10px] text-muted">
-              <span className="px-1.5 py-0.5 border border-hairline uppercase font-mono">
-                {currentStep ? currentStep.phase : 'N/A'}
+              <span className="text-secondary truncate">
+                {currentStep ? currentStep.explanation[language] : t.header.initializing}
               </span>
             </div>
           </div>
@@ -366,6 +355,7 @@ export default function Home() {
                 allSteps={result.steps}
                 language={language}
                 theme={theme}
+                onToggleFact={handleToggleFact}
               />
             ) : (
               <SubGoalTreeView

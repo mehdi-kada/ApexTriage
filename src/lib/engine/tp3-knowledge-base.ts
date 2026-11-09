@@ -391,7 +391,11 @@ export function getMutuallyExclusiveFacts(
   customFacts: FactDefinition[] = TP3_FACTS
 ): string[] {
   const fact = getFactById(factId, customFacts);
-  return fact?.mutuallyExclusiveWith ?? [];
+  const direct = fact?.mutuallyExclusiveWith ?? [];
+  const reverse = customFacts
+    .filter((f) => f.mutuallyExclusiveWith?.includes(factId))
+    .map((f) => f.id);
+  return Array.from(new Set([...direct, ...reverse]));
 }
 
 /**
