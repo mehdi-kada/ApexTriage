@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Language,
   FactDefinition,
@@ -16,7 +16,6 @@ import {
   Trash2,
   RotateCcw,
   SlidersHorizontal,
-  Check,
   AlertCircle,
 } from 'lucide-react';
 
@@ -57,6 +56,10 @@ export const RuleBuilderModal: React.FC<RuleBuilderModalProps> = ({
   );
   const [newRuleDesc, setNewRuleDesc] = useState('');
   const [ruleError, setRuleError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setNewRuleId(`R${rules.length + 1}`);
+  }, [rules.length]);
 
   // Form State for New Fact
   const [newFactId, setNewFactId] = useState('');
@@ -201,7 +204,7 @@ export const RuleBuilderModal: React.FC<RuleBuilderModalProps> = ({
         </div>
 
         {/* Navigation Tabs & Reset Action */}
-        <div className="border-b border-hairline px-6 flex items-center justify-between shrink-0 bg-zinc-950/40">
+        <div className="border-b border-hairline px-6 flex items-center justify-between shrink-0 bg-surface/40">
           <div className="flex space-x-6">
             <button
               type="button"
@@ -278,7 +281,7 @@ export const RuleBuilderModal: React.FC<RuleBuilderModalProps> = ({
                       <select
                         value={newRuleTier}
                         onChange={(e) => setNewRuleTier(e.target.value as RuleTier)}
-                        className="w-full bg-zinc-950 border border-hairline px-3 py-1.5 text-primary text-xs focus:outline-none focus:border-zinc-500 rounded-none cursor-pointer"
+                        className="w-full bg-surface border border-hairline px-3 py-1.5 text-primary text-xs focus:outline-none focus:border-zinc-500 rounded-none cursor-pointer"
                       >
                         <option value="sensor_abstraction">
                           {t.ruleBuilder.tierSensor}
@@ -332,7 +335,7 @@ export const RuleBuilderModal: React.FC<RuleBuilderModalProps> = ({
                     <select
                       value={newRuleConclusion}
                       onChange={(e) => setNewRuleConclusion(e.target.value)}
-                      className="w-full bg-zinc-950 border border-hairline px-3 py-1.5 text-primary text-xs focus:outline-none focus:border-zinc-500 rounded-none cursor-pointer"
+                      className="w-full bg-surface border border-hairline px-3 py-1.5 text-primary text-xs focus:outline-none focus:border-zinc-500 rounded-none cursor-pointer"
                     >
                       {facts.map((fact) => (
                         <option key={fact.id} value={fact.id}>
@@ -463,7 +466,7 @@ export const RuleBuilderModal: React.FC<RuleBuilderModalProps> = ({
                         onChange={(e) =>
                           setNewFactCategory(e.target.value as FactCategory)
                         }
-                        className="w-full bg-zinc-950 border border-hairline px-3 py-1.5 text-primary text-xs focus:outline-none focus:border-zinc-500 rounded-none cursor-pointer"
+                        className="w-full bg-surface border border-hairline px-3 py-1.5 text-primary text-xs focus:outline-none focus:border-zinc-500 rounded-none cursor-pointer"
                       >
                         <option value="observation">observation</option>
                         <option value="context">context</option>
@@ -510,7 +513,7 @@ export const RuleBuilderModal: React.FC<RuleBuilderModalProps> = ({
                     <select
                       value={newFactMutexWith}
                       onChange={(e) => setNewFactMutexWith(e.target.value)}
-                      className="w-full bg-zinc-950 border border-hairline px-3 py-1.5 text-primary text-xs focus:outline-none focus:border-zinc-500 rounded-none cursor-pointer"
+                      className="w-full bg-surface border border-hairline px-3 py-1.5 text-primary text-xs focus:outline-none focus:border-zinc-500 rounded-none cursor-pointer"
                     >
                       <option value="">{t.ruleBuilder.noExclusion}</option>
                       {facts.map((fact) => (

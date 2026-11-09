@@ -9,8 +9,7 @@ import {
   RuleDefinition,
 } from '@/lib/engine/types';
 import { SCENARIO_PRESETS, getFactById } from '@/lib/engine/tp3-knowledge-base';
-import { DICTIONARY, formatTemplate } from '@/lib/i18n';
-import { Activity, Gauge, Cpu, Check, AlertCircle } from 'lucide-react';
+import { DICTIONARY } from '@/lib/i18n';
 
 export interface TelemetrySidebarProps {
   language: Language;
@@ -48,10 +47,6 @@ export const TelemetrySidebar: React.FC<TelemetrySidebarProps> = ({
     ? currentStep.forwardDeducedSnapshot
     : [];
 
-  const backwardProvenAtStep = currentStep
-    ? currentStep.backwardProvenSnapshot
-    : [];
-
   // Determine pressure state
   const pressureState: 'normal' | 'low' | 'unknown' = activeFactIds.includes('normal_pressure')
     ? 'normal'
@@ -72,10 +67,6 @@ export const TelemetrySidebar: React.FC<TelemetrySidebarProps> = ({
   );
 
   // Derived facts currently in working memory (not in initial facts)
-  const initialBaseFactsInWM = currentWorkingMemory.filter((id) =>
-    initialFactIds.includes(id)
-  );
-
   const derivedFactsInWM = currentWorkingMemory.filter(
     (id) => !initialFactIds.includes(id)
   );
@@ -93,27 +84,28 @@ export const TelemetrySidebar: React.FC<TelemetrySidebarProps> = ({
     };
   };
 
+  // Input facts (observations, context, resources) excluding the 2 pressure mutex facts
+  const toggleableFacts = [
+    ...observationFacts,
+    ...contextAndResourceFacts,
+  ];
+
+  const activePreset = SCENARIO_PRESETS.find((p) => p.id === activePresetId);
+
   return (
-    <aside className="h-full flex flex-col py-5 overflow-y-auto select-none bg-canvas">
+    <aside className="h-full flex flex-col overflow-y-auto select-none bg-canvas divide-y divide-hairline">
       {/* ------------------------------------------------------------- */}
-      {/* Zone 1: Operational Scenario Presets                          */}
+      {/* Zone 1: Scenario Presets                                      */}
       {/* ------------------------------------------------------------- */}
-      <section className="px-5 pb-6">
-        <div className="flex items-center justify-between mb-3">
-          <span className="section-header flex items-center space-x-1.5">
-            <Activity className="w-3.5 h-3.5 text-zinc-400" />
-            <span>{t.sidebar.operationalScenariosTitle}</span>
-          </span>
+      <section className="p-4 space-y-2.5">
+        <div className="flex items-center justify-between">
+          <span className="section-header">Scenarios</span>
           <span className="font-mono text-[10px] text-muted">
-            {formatTemplate(t.sidebar.presetsCount, { count: SCENARIO_PRESETS.length })}
+            {SCENARIO_PRESETS.length} presets
           </span>
         </div>
-        <p className="text-xs text-muted leading-relaxed font-sans mb-3">
-          {t.sidebar.scenariosSubtitle}
-        </p>
 
-        {/* Presets List with Space-Based 2px Left Hairline Indicators */}
-        <div className="space-y-1.5">
+        <div className="grid grid-cols-1 gap-1">
           {SCENARIO_PRESETS.map((preset) => {
             const isActive = activePresetId === preset.id;
             return (
@@ -121,335 +113,229 @@ export const TelemetrySidebar: React.FC<TelemetrySidebarProps> = ({
                 key={preset.id}
                 type="button"
                 onClick={() => onSelectPreset(preset)}
-                className={`w-full text-left px-3 py-2.5 transition-colors border-l-2 ${
+                className={`w-full text-left px-3 py-2 transition-colors border-l-2 flex items-center justify-between gap-2 ${
                   isActive
-                    ? 'border-emerald-500 bg-zinc-900/60 text-primary'
-                    : 'border-transparent hover:border-zinc-700 hover:bg-zinc-900/30 text-secondary'
+                    ? 'border-emerald-500 bg-surface text-primary font-medium'
+                    : 'border-transparent hover:border-hairline hover:bg-surface/60 text-secondary'
                 }`}
               >
-                <div className="flex items-center justify-between mb-1">
+                <span className="text-xs truncate">{preset.name[language]}</span>
+                <span className="font-mono text-[10px] text-muted shrink-0">
+                  {preset.targetGoalId === 'priority_intervention' ? 'R3' : 'R5'}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {activePreset && (
+          <p className="text-[11px] text-muted leading-relaxed pt-1">
+            {activePreset.description[language]}
+          </p>
+        )}
+      </section>
+
+      {/* ------------------------------------------------------------- */}
+      {/* Zone 2: Input Facts (Click to Toggle)                         */}
+      {/* ------------------------------------------------------------- */}
+      <section className="p-4 space-y-4">
+        <div className="flex items-center justify-between">
+          <span className="section-header">Input Facts</span>
+          <span className="font-mono text-[11px] text-emerald-500 tabular-nums font-medium">
+            {activeFactIds.length} active
+          </span>
+        </div>
+
+        {/* Pressure 3-Way Switch (Normal / Low / Off) */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-secondary font-medium">Hydraulic pressure</span>
+            <span className="font-mono text-[10px] text-muted">1 of 2 max</span>
+          </div>
+
+          <div className="grid grid-cols-3 border border-hairline bg-surface p-0.5 gap-0.5">
+            {(
+              [
+                { id: 'normal', label: 'Normal', dot: 'bg-emerald-500' },
+                { id: 'low', label: 'Low', dot: 'bg-red-500' },
+                { id: 'unknown', label: 'Off', dot: 'bg-amber-500' },
+              ] as const
+            ).map((opt) => {
+              const selected = pressureState === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => onSetPressureState(opt.id)}
+                  className={`py-1.5 px-2 text-xs font-medium transition-colors flex items-center justify-center gap-1.5 ${
+                    selected
+                      ? 'bg-canvas text-primary border border-hairline font-semibold'
+                      : 'text-muted hover:text-primary border border-transparent'
+                  }`}
+                >
                   <span
-                    className={`font-mono text-xs ${
-                      isActive ? 'font-semibold text-primary' : 'text-secondary'
+                    className={`w-1.5 h-1.5 inline-block ${
+                      selected ? opt.dot : 'bg-zinc-600'
+                    }`}
+                  />
+                  <span>{opt.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Toggleable Observation & Context Facts */}
+        <div className="divide-y divide-hairline border-t border-b border-hairline">
+          {toggleableFacts.map((fact) => {
+            const isActive = activeFactIds.includes(fact.id);
+            return (
+              <button
+                key={fact.id}
+                type="button"
+                onClick={() => onToggleFact(fact.id)}
+                className="w-full py-2.5 flex items-center justify-between gap-3 text-left group hover:bg-surface/50 px-1 transition-colors"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span
+                    className={`w-2 h-2 shrink-0 ${
+                      isActive ? 'bg-emerald-500' : 'bg-zinc-600 opacity-40'
+                    }`}
+                  />
+                  <span
+                    className={`text-xs truncate transition-colors ${
+                      isActive
+                        ? 'text-primary font-medium'
+                        : 'text-muted group-hover:text-secondary'
                     }`}
                   >
-                    {preset.name[language]}
-                  </span>
-                  <span className="font-mono text-[10px] text-muted uppercase">
-                    {preset.targetGoalId === 'priority_intervention' ? 'R3·PRIORITY' : 'R5·COOLING'}
+                    {fact.label[language]}
                   </span>
                 </div>
-                <p className="text-[11px] text-muted line-clamp-2 leading-relaxed">
-                  {preset.description[language]}
-                </p>
+
+                <span
+                  className={`font-mono text-[10px] px-2 py-0.5 border shrink-0 transition-colors ${
+                    isActive
+                      ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-500 font-semibold'
+                      : 'border-hairline text-muted'
+                  }`}
+                >
+                  {isActive ? 'ON' : 'OFF'}
+                </span>
               </button>
             );
           })}
         </div>
       </section>
 
-      {/* Structural Hairline Divider */}
-      <div className="h-px w-full bg-hairline" />
-
       {/* ------------------------------------------------------------- */}
-      {/* Zone 2: Open Sensor & Context Ledger                          */}
+      {/* Zone 3: Derived Facts & Rule Checklist                        */}
       {/* ------------------------------------------------------------- */}
-      <section className="px-5 py-6 space-y-6">
-        <div>
-          <div className="flex items-center justify-between mb-2">
-            <span className="section-header flex items-center space-x-1.5">
-              <Gauge className="w-3.5 h-3.5 text-zinc-400" />
-              <span>{t.sidebar.sensorsLedgerTitle}</span>
-            </span>
-            <span className="font-mono text-[10px] text-muted tabular-nums">
-              {activeFactIds.length} {t.sidebar.activeCount}
-            </span>
-          </div>
-          <p className="text-xs text-muted leading-relaxed font-sans">
-            {t.sidebar.sensorsLedgerSubtitle}
-          </p>
-        </div>
-
-        {/* Specialized Pressure Loop (Mutual Exclusion Enforcer) */}
-        <div className="pt-2">
-          <div className="flex items-center justify-between mb-2">
-            <span className="font-mono text-[11px] text-secondary font-medium tracking-wide uppercase">
-              {t.sidebar.pressureStateLabel}
-            </span>
-            <span className="font-mono text-[10px] text-zinc-500">MUTEX</span>
-          </div>
-
-          {/* 3-Way Architectural Flat Switch */}
-          <div className="grid grid-cols-3 border border-hairline divide-x divide-hairline">
-            <button
-              type="button"
-              onClick={() => onSetPressureState('normal')}
-              className={`py-2 px-1 text-center transition-colors font-mono text-[11px] flex flex-col items-center justify-center space-y-1 ${
-                pressureState === 'normal'
-                  ? 'bg-zinc-800 text-white font-medium'
-                  : 'text-muted hover:text-primary hover:bg-zinc-900/50'
-              }`}
-            >
-              <div className="flex items-center space-x-1.5">
-                <span
-                  className={`w-2 h-2 rounded-none inline-block ${
-                    pressureState === 'normal' ? 'bg-emerald-500' : 'bg-zinc-700'
-                  }`}
-                />
-                <span>{t.sidebar.pressureNormal}</span>
-              </div>
-              <span className="text-[9px] text-zinc-500 tabular-nums">4.5 - 5.5 bar</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onSetPressureState('low')}
-              className={`py-2 px-1 text-center transition-colors font-mono text-[11px] flex flex-col items-center justify-center space-y-1 ${
-                pressureState === 'low'
-                  ? 'bg-red-950/40 text-red-300 font-medium border-t border-b border-red-500/40'
-                  : 'text-muted hover:text-primary hover:bg-zinc-900/50'
-              }`}
-            >
-              <div className="flex items-center space-x-1.5">
-                <span
-                  className={`w-2 h-2 rounded-none inline-block ${
-                    pressureState === 'low' ? 'bg-red-500' : 'bg-zinc-700'
-                  }`}
-                />
-                <span>{t.sidebar.pressureLow}</span>
-              </div>
-              <span className="text-[9px] text-zinc-500 tabular-nums">&lt; 3.0 bar</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onSetPressureState('unknown')}
-              className={`py-2 px-1 text-center transition-colors font-mono text-[11px] flex flex-col items-center justify-center space-y-1 ${
-                pressureState === 'unknown'
-                  ? 'bg-zinc-800 text-white font-medium'
-                  : 'text-muted hover:text-primary hover:bg-zinc-900/50'
-              }`}
-            >
-              <div className="flex items-center space-x-1.5">
-                <span
-                  className={`w-2 h-2 rounded-none inline-block ${
-                    pressureState === 'unknown' ? 'bg-amber-500' : 'bg-zinc-700'
-                  }`}
-                />
-                <span>{t.sidebar.pressureUnknown}</span>
-              </div>
-              <span className="text-[9px] text-zinc-500">{t.sidebar.pressureSensorOff}</span>
-            </button>
-          </div>
-          <p className="text-[10px] text-zinc-500 mt-1.5 font-mono">
-            * {formatTemplate(t.sidebar.mutuallyExclusiveNote, { other: 'normal_pressure ↔ low_pressure' })}
-          </p>
-        </div>
-
-        {/* Raw Observation Sensors Ledger */}
-        <div className="space-y-2 pt-2">
-          <div className="font-mono text-[10px] text-muted uppercase tracking-wider">
-            {t.sidebar.observationSensorsTitle}
-          </div>
-          <div className="divide-y divide-hairline-subtle border-t border-b border-hairline-subtle">
-            {observationFacts.map((fact) => {
-              const isActive = activeFactIds.includes(fact.id);
-              return (
-                <div
-                  key={fact.id}
-                  className="py-2.5 flex items-center justify-between space-x-3 cursor-pointer group"
-                  onClick={() => onToggleFact(fact.id)}
-                >
-                  <div className="flex items-center space-x-2.5 min-w-0">
-                    <span
-                      className={`w-2 h-2 rounded-none shrink-0 ${
-                        isActive ? 'bg-emerald-500' : 'bg-zinc-800'
-                      }`}
-                    />
-                    <div className="min-w-0">
-                      <div className="font-mono text-xs text-primary truncate group-hover:text-emerald-400 transition-colors">
-                        {fact.label[language]}
-                      </div>
-                      <div className="font-mono text-[10px] text-muted truncate">
-                        ID: {fact.id}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Space-Based Flat Toggle Switch */}
-                  <div
-                    className={`w-8 h-4 shrink-0 border relative flex items-center p-0.5 transition-colors ${
-                      isActive
-                        ? 'border-emerald-500 bg-emerald-950/40'
-                        : 'border-hairline bg-zinc-900'
-                    }`}
-                  >
-                    <div
-                      className={`w-3 h-3 rounded-none transition-transform duration-150 ${
-                        isActive
-                          ? 'bg-emerald-400 translate-x-3.5'
-                          : 'bg-zinc-600 translate-x-0'
-                      }`}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Operational Context & Resources Ledger */}
-        <div className="space-y-2 pt-2">
-          <div className="font-mono text-[10px] text-muted uppercase tracking-wider flex items-center justify-between">
-            <span>{t.sidebar.contextResourcesTitle}</span>
-            <Cpu className="w-3 h-3 text-zinc-500" />
-          </div>
-          <div className="divide-y divide-hairline-subtle border-t border-b border-hairline-subtle">
-            {contextAndResourceFacts.map((fact) => {
-              const isActive = activeFactIds.includes(fact.id);
-              return (
-                <div
-                  key={fact.id}
-                  className="py-2.5 flex items-center justify-between space-x-3 cursor-pointer group"
-                  onClick={() => onToggleFact(fact.id)}
-                >
-                  <div className="flex items-center space-x-2.5 min-w-0">
-                    <span
-                      className={`w-2 h-2 rounded-none shrink-0 ${
-                        isActive ? 'bg-emerald-500' : 'bg-zinc-800'
-                      }`}
-                    />
-                    <div className="min-w-0">
-                      <div className="font-mono text-xs text-primary truncate group-hover:text-emerald-400 transition-colors">
-                        {fact.label[language]}
-                      </div>
-                      <div className="font-mono text-[10px] text-muted truncate">
-                        ID: {fact.id} · {fact.category.toUpperCase()}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Space-Based Flat Toggle Switch */}
-                  <div
-                    className={`w-8 h-4 shrink-0 border relative flex items-center p-0.5 transition-colors ${
-                      isActive
-                        ? 'border-emerald-500 bg-emerald-950/40'
-                        : 'border-hairline bg-zinc-900'
-                    }`}
-                  >
-                    <div
-                      className={`w-3 h-3 rounded-none transition-transform duration-150 ${
-                        isActive
-                          ? 'bg-emerald-400 translate-x-3.5'
-                          : 'bg-zinc-600 translate-x-0'
-                      }`}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* Structural Hairline Divider */}
-      <div className="h-px w-full bg-hairline" />
-
-      {/* ------------------------------------------------------------- */}
-      {/* Zone 3: Working Memory Stream (Chronological State at Scrubber Step) */}
-      {/* ------------------------------------------------------------- */}
-      <section className="px-5 py-6 space-y-4">
+      <section className="p-4 space-y-4">
         <div className="flex items-center justify-between">
-          <span className="section-header">{t.sidebar.workingMemoryTitle}</span>
-          <span className="font-mono text-xs text-emerald-400 tabular-nums">
-            {currentWorkingMemory.length} {t.sidebar.factActive}
+          <span className="section-header">Derived Facts</span>
+          <span className="font-mono text-[11px] text-muted tabular-nums">
+            {derivedFactsInWM.length} deduced
           </span>
         </div>
-        <p className="text-xs text-muted leading-relaxed font-sans">
-          {t.sidebar.workingMemorySubtitle}
-        </p>
 
-        {/* Initial Base Facts in WM */}
-        <div className="space-y-2">
-          <div className="font-mono text-[10px] text-muted uppercase tracking-wider flex items-center justify-between">
-            <span>{t.sidebar.initialBaseFacts}</span>
-            <span className="tabular-nums">({initialBaseFactsInWM.length})</span>
+        {derivedFactsInWM.length === 0 ? (
+          <div className="text-xs text-muted py-1">
+            {currentStep && currentStep.stepNumber > 0
+              ? t.sidebar.noNewDeductions
+              : t.sidebar.awaitingEngine}
           </div>
+        ) : (
+          <div className="space-y-1.5">
+            {derivedFactsInWM.map((factId) => {
+              const factDef = getFactById(factId, facts);
+              const deduction = getDeductionSource(factId);
+              const isP1 = deduction.isPhase1;
 
-          {initialBaseFactsInWM.length === 0 ? (
-            <div className="text-xs font-mono text-zinc-600 py-1 italic">
-              {t.sidebar.emptyMemory}
-            </div>
-          ) : (
-            <div className="space-y-1 font-mono text-xs">
-              {initialBaseFactsInWM.map((factId) => {
-                const factDef = getFactById(factId, facts);
-                return (
-                  <div
-                    key={factId}
-                    className="flex items-center justify-between py-1 px-2 border-l border-hairline hover:border-emerald-500/50 transition-colors"
-                  >
-                    <div className="flex items-center space-x-2 truncate">
-                      <span className="w-1.5 h-1.5 bg-emerald-500 rounded-none inline-block shrink-0" />
-                      <span className="text-secondary truncate">
-                        {factDef?.label[language] ?? factId}
-                      </span>
-                    </div>
-                    <span className="text-[10px] text-zinc-500 uppercase shrink-0 ml-2">
-                      {t.sidebar.baseTag}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* Derived Deductions in WM */}
-        <div className="space-y-2 pt-2">
-          <div className="font-mono text-[10px] text-muted uppercase tracking-wider flex items-center justify-between">
-            <span>{t.sidebar.derivedFacts}</span>
-            <span className="tabular-nums">({derivedFactsInWM.length})</span>
-          </div>
-
-          {derivedFactsInWM.length === 0 ? (
-            <div className="text-xs font-mono text-zinc-600 py-1 italic">
-              {currentStep && currentStep.stepNumber > 0
-                ? t.sidebar.noNewDeductions
-                : t.sidebar.awaitingEngine}
-            </div>
-          ) : (
-            <div className="space-y-0.5 font-mono text-xs">
-              {derivedFactsInWM.map((factId) => {
-                const factDef = getFactById(factId, facts);
-                const deduction = getDeductionSource(factId);
-                const isP1 = deduction.isPhase1;
-
-                return (
-                  <div
-                    key={factId}
-                    className={`flex items-center justify-between py-1.5 pl-2.5 pr-1 border-l-2 ${
-                      isP1 ? 'border-sky-500' : 'border-emerald-500'
+              return (
+                <div
+                  key={factId}
+                  className={`flex items-center justify-between py-1.5 px-2.5 border-l-2 bg-surface/50 text-xs ${
+                    isP1 ? 'border-sky-500' : 'border-emerald-500'
+                  }`}
+                >
+                  <span className="font-medium text-primary truncate">
+                    {factDef?.label[language] ?? factId}
+                  </span>
+                  <span
+                    className={`font-mono text-[10px] shrink-0 ml-2 font-semibold ${
+                      isP1 ? 'text-sky-400' : 'text-emerald-400'
                     }`}
                   >
-                    <div className="min-w-0">
-                      <div className="font-semibold text-primary truncate">
-                        {factDef?.label[language] ?? factId}
-                      </div>
-                      <div className="text-[10px] text-muted truncate">{factId}</div>
+                    via {deduction.ruleId} ({isP1 ? 'P1' : 'P2'})
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Compact Live Rule Reference (R1-R5) */}
+        <div className="pt-2 space-y-2">
+          <div className="section-header">Rules Overview</div>
+          <div className="divide-y divide-hairline border-t border-b border-hairline">
+            {rules.map((rule) => {
+              const conclusionFact = getFactById(rule.conclusion, facts);
+              const isConclusionInWM = currentWorkingMemory.includes(rule.conclusion);
+              const allPremisesMet = rule.premises.every((p) =>
+                currentWorkingMemory.includes(p)
+              );
+
+              return (
+                <div key={rule.id} className="py-2 space-y-1 text-xs">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span
+                        className={`font-mono text-[11px] font-bold px-1.5 py-0.5 border ${
+                          isConclusionInWM
+                            ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-500'
+                            : allPremisesMet
+                            ? 'border-amber-500/50 bg-amber-500/10 text-amber-500'
+                            : 'border-hairline text-muted'
+                        }`}
+                      >
+                        {rule.id}
+                      </span>
+                      <span className="text-muted font-mono text-[10px]">→</span>
+                      <span
+                        className={`font-medium truncate ${
+                          isConclusionInWM ? 'text-primary' : 'text-secondary'
+                        }`}
+                      >
+                        {conclusionFact?.label[language] ?? rule.conclusion}
+                      </span>
                     </div>
-                    <span
-                      className={`text-[10px] tabular-nums shrink-0 ml-3 font-medium ${
-                        isP1 ? 'text-sky-400' : 'text-emerald-400'
-                      }`}
-                    >
-                      ← {deduction.ruleId} · {isP1 ? 'P1' : 'P2'}
-                    </span>
                   </div>
-                );
-              })}
-            </div>
-          )}
+
+                  {/* Premises checklist */}
+                  <div className="flex flex-wrap gap-x-3 gap-y-1 pl-1">
+                    {rule.premises.map((pId) => {
+                      const pFact = getFactById(pId, facts);
+                      const isMet = currentWorkingMemory.includes(pId);
+                      return (
+                        <span
+                          key={pId}
+                          className={`text-[11px] flex items-center gap-1 ${
+                            isMet ? 'text-emerald-500' : 'text-muted'
+                          }`}
+                        >
+                          <span className="font-mono text-[10px]">
+                            {isMet ? '✓' : '·'}
+                          </span>
+                          <span>{pFact?.label[language] ?? pId}</span>
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </section>
     </aside>
