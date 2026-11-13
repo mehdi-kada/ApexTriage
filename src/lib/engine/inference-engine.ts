@@ -12,7 +12,6 @@ import {
   StrategyComparison,
   EpistemicAnalysis,
   InferenceEngineInput,
-  Language,
 } from './types';
 import {
   DEFAULT_FACTS,
@@ -27,27 +26,25 @@ import {
 // ============================================================================
 
 /**
- * Retrieve the localized label for a fact, defaulting to the ID if undefined
+ * Retrieve the label for a fact, defaulting to the ID if undefined
  */
 export function getFactLabel(
   factId: string,
-  facts: FactDefinition[] = DEFAULT_FACTS,
-  lang: Language = 'en'
+  facts: FactDefinition[] = DEFAULT_FACTS
 ): string {
   const fact = facts.find((f) => f.id === factId);
-  return fact?.label[lang] ?? factId;
+  return fact?.label ?? factId;
 }
 
 /**
- * Retrieve the localized description for a rule, defaulting to ID
+ * Retrieve the description for a rule, defaulting to ID
  */
 export function getRuleDescription(
   ruleId: string,
-  rules: RuleDefinition[] = DEFAULT_RULES,
-  lang: Language = 'en'
+  rules: RuleDefinition[] = DEFAULT_RULES
 ): string {
   const rule = rules.find((r) => r.id === ruleId);
-  return rule?.description[lang] ?? ruleId;
+  return rule?.description ?? ruleId;
 }
 
 /**
@@ -142,25 +139,25 @@ export function generateNegativeProof(
   }
 
   const rootUnsatisfiedFacts = Array.from(rootUnsatisfiedSet);
-  const goalLabelEn = getFactLabel(targetGoalId, facts, 'en');
+  const goalLabel = getFactLabel(targetGoalId, facts);
 
-  let summaryEn = '';
+  let summary = '';
 
   if (candidateRulesForGoal.length === 0) {
-    summaryEn = `No production rule in the knowledge base deduces "${goalLabelEn}" (${targetGoalId}).`;
+    summary = `No production rule in the knowledge base deduces "${goalLabel}" (${targetGoalId}).`;
   } else {
     const firstBlocked = candidateFailures.find((c) => c.blockedByExclusion);
     if (firstBlocked && firstBlocked.blockedByExclusion) {
       const unsatId = firstBlocked.blockedByExclusion.factId;
       const blockedById = firstBlocked.blockedByExclusion.excludedByFactId;
-      const unsatLabelEn = getFactLabel(unsatId, facts, 'en');
-      const blockedByLabelEn = getFactLabel(blockedById, facts, 'en');
+      const unsatLabel = getFactLabel(unsatId, facts);
+      const blockedByLabel = getFactLabel(blockedById, facts);
 
-      summaryEn = `Target goal "${goalLabelEn}" cannot be established because rule ${firstBlocked.ruleId} requires "${unsatLabelEn}", which is absent and blocked by "${blockedByLabelEn}" (active mutual exclusion).`;
+      summary = `Target goal "${goalLabel}" cannot be established because rule ${firstBlocked.ruleId} requires "${unsatLabel}", which is absent and blocked by "${blockedByLabel}" (active mutual exclusion).`;
     } else {
-      const unsatNamesEn = rootUnsatisfiedFacts.map((id) => getFactLabel(id, facts, 'en')).join(', ');
+      const unsatNames = rootUnsatisfiedFacts.map((id) => getFactLabel(id, facts)).join(', ');
 
-      summaryEn = `Target goal "${goalLabelEn}" cannot be established because indispensable premises are unsatisfied: [${unsatNamesEn}].`;
+      summary = `Target goal "${goalLabel}" cannot be established because indispensable premises are unsatisfied: [${unsatNames}].`;
     }
   }
 
@@ -168,9 +165,7 @@ export function generateNegativeProof(
     targetGoalId,
     candidateRules: candidateFailures,
     rootUnsatisfiedFacts,
-    summary: {
-      en: summaryEn,
-    },
+    summary,
   };
 }
 
@@ -190,9 +185,7 @@ function buildTreeFromFiredRules(
       factId: targetGoalId,
       status: 'unproven',
       children: [],
-      explanation: {
-        en: 'Cycle detected',
-      },
+      explanation: 'Cycle detected',
     };
   }
 
@@ -204,9 +197,7 @@ function buildTreeFromFiredRules(
       factId: targetGoalId,
       status: 'initial_fact',
       children: [],
-      explanation: {
-        en: `Initial fact verified: ${getFactLabel(targetGoalId, facts, 'en')}`,
-      },
+      explanation: `Initial fact verified: ${getFactLabel(targetGoalId, facts)}`,
     };
   }
 
@@ -217,9 +208,7 @@ function buildTreeFromFiredRules(
       factId: targetGoalId,
       status: 'unproven',
       children: [],
-      explanation: {
-        en: `Unproven: ${getFactLabel(targetGoalId, facts, 'en')}`,
-      },
+      explanation: `Unproven: ${getFactLabel(targetGoalId, facts)}`,
     };
   }
 
@@ -233,9 +222,7 @@ function buildTreeFromFiredRules(
     status: 'proven_backward',
     expandedViaRuleId: firedRule.id,
     children,
-    explanation: {
-      en: `Proven in forward chaining via ${firedRule.id}`,
-    },
+    explanation: `Proven in forward chaining via ${firedRule.id}`,
   };
 }
 
@@ -312,9 +299,7 @@ export function runForwardChaining(
         targetFactId: rule.conclusion,
         supportingFactIds: satisfiedPremises,
         missingFactIds: missingPremises,
-        explanation: {
-          en: `Evaluating rule ${rule.id}: IF (${rule.premises.map((p) => getFactLabel(p, facts, 'en')).join(' AND ')}) THEN ${getFactLabel(rule.conclusion, facts, 'en')}`,
-        },
+        explanation: `Evaluating rule ${rule.id}: IF (${rule.premises.map((p) => getFactLabel(p, facts)).join(' AND ')}) THEN ${getFactLabel(rule.conclusion, facts)}`,
         workingFactsSnapshot: Array.from(workingMemory),
         forwardDeducedSnapshot: [...forwardDeducedFacts],
         backwardProvenSnapshot: [],
@@ -340,9 +325,7 @@ export function runForwardChaining(
           targetFactId: rule.conclusion,
           supportingFactIds: rule.premises,
           missingFactIds: [],
-          explanation: {
-            en: `Rule ${rule.id} fired! Established deduction: "${getFactLabel(rule.conclusion, facts, 'en')}" added to working memory.`,
-          },
+          explanation: `Rule ${rule.id} fired! Established deduction: "${getFactLabel(rule.conclusion, facts)}" added to working memory.`,
           workingFactsSnapshot: Array.from(workingMemory),
           forwardDeducedSnapshot: [...forwardDeducedFacts],
           backwardProvenSnapshot: [],
@@ -380,9 +363,7 @@ export function runForwardChaining(
       factId: targetGoalId,
       status: 'unproven',
       children: [],
-      explanation: {
-        en: `Target goal unproven: ${getFactLabel(targetGoalId, facts, 'en')}`,
-      },
+      explanation: `Target goal unproven: ${getFactLabel(targetGoalId, facts)}`,
     };
   }
 
@@ -461,9 +442,9 @@ export function runBackwardChaining(
       const isDeducedP1 = forwardDeducedIds.includes(factId);
       const status = isDeducedP1 ? 'deduced_phase1' : 'initial_fact';
 
-      const expEn = isDeducedP1
-        ? `Sub-goal "${getFactLabel(factId, facts, 'en')}" verified directly from working memory (deduced in Phase 1).`
-        : `Initial fact "${getFactLabel(factId, facts, 'en')}" verified in system observations.`;
+      const explanation = isDeducedP1
+        ? `Sub-goal "${getFactLabel(factId, facts)}" verified directly from working memory (deduced in Phase 1).`
+        : `Initial fact "${getFactLabel(factId, facts)}" verified in system observations.`;
 
       steps.push({
         stepNumber: stepNumber++,
@@ -472,9 +453,7 @@ export function runBackwardChaining(
         targetFactId: factId,
         supportingFactIds: [factId],
         missingFactIds: [],
-        explanation: {
-          en: expEn,
-        },
+        explanation,
         workingFactsSnapshot: Array.from(workingMemory),
         forwardDeducedSnapshot: [...forwardDeducedIds],
         backwardProvenSnapshot: [...backwardProvenFacts],
@@ -489,7 +468,7 @@ export function runBackwardChaining(
           factId,
           status,
           children: [],
-          explanation: { en: expEn },
+          explanation,
         },
       };
     }
@@ -497,7 +476,7 @@ export function runBackwardChaining(
     // Case B: Cycle detection check
     if (currentPath.includes(factId)) {
       failedFacts.add(factId);
-      const expEn = `Logical cycle detected for "${factId}". Resolution interrupted on this branch.`;
+      const explanation = `Logical cycle detected for "${factId}". Resolution interrupted on this branch.`;
 
       steps.push({
         stepNumber: stepNumber++,
@@ -506,7 +485,7 @@ export function runBackwardChaining(
         targetFactId: factId,
         supportingFactIds: [],
         missingFactIds: [factId],
-        explanation: { en: expEn },
+        explanation,
         workingFactsSnapshot: Array.from(workingMemory),
         forwardDeducedSnapshot: [...forwardDeducedIds],
         backwardProvenSnapshot: [...backwardProvenFacts],
@@ -521,7 +500,7 @@ export function runBackwardChaining(
           factId,
           status: 'unproven',
           children: [],
-          explanation: { en: expEn },
+          explanation,
         },
       };
     }
@@ -531,7 +510,7 @@ export function runBackwardChaining(
 
     if (candidateRules.length === 0) {
       failedFacts.add(factId);
-      const expEn = `No rule concludes fact "${getFactLabel(factId, facts, 'en')}" and it is absent from working memory.`;
+      const explanation = `No rule concludes fact "${getFactLabel(factId, facts)}" and it is absent from working memory.`;
 
       steps.push({
         stepNumber: stepNumber++,
@@ -540,7 +519,7 @@ export function runBackwardChaining(
         targetFactId: factId,
         supportingFactIds: [],
         missingFactIds: [factId],
-        explanation: { en: expEn },
+        explanation,
         workingFactsSnapshot: Array.from(workingMemory),
         forwardDeducedSnapshot: [...forwardDeducedIds],
         backwardProvenSnapshot: [...backwardProvenFacts],
@@ -555,7 +534,7 @@ export function runBackwardChaining(
           factId,
           status: 'unproven',
           children: [],
-          explanation: { en: expEn },
+          explanation,
         },
       };
     }
@@ -575,9 +554,7 @@ export function runBackwardChaining(
         targetFactId: factId,
         supportingFactIds: [],
         missingFactIds: rule.premises,
-        explanation: {
-          en: `Decomposing goal "${getFactLabel(factId, facts, 'en')}" via rule ${rule.id} (Required premises: [${rule.premises.map((p) => getFactLabel(p, facts, 'en')).join(', ')}]).`,
-        },
+        explanation: `Decomposing goal "${getFactLabel(factId, facts)}" via rule ${rule.id} (Required premises: [${rule.premises.map((p) => getFactLabel(p, facts)).join(', ')}]).`,
         workingFactsSnapshot: Array.from(workingMemory),
         forwardDeducedSnapshot: [...forwardDeducedIds],
         backwardProvenSnapshot: [...backwardProvenFacts],
@@ -622,9 +599,7 @@ export function runBackwardChaining(
           targetFactId: factId,
           supportingFactIds: rule.premises,
           missingFactIds: [],
-          explanation: {
-            en: `Rule ${rule.id} validated in backward chaining: conclusion "${getFactLabel(factId, facts, 'en')}" established!`,
-          },
+          explanation: `Rule ${rule.id} validated in backward chaining: conclusion "${getFactLabel(factId, facts)}" established!`,
           workingFactsSnapshot: Array.from(workingMemory),
           forwardDeducedSnapshot: [...forwardDeducedIds],
           backwardProvenSnapshot: [...backwardProvenFacts],
@@ -641,9 +616,7 @@ export function runBackwardChaining(
           targetFactId: factId,
           supportingFactIds: rule.premises,
           missingFactIds: [],
-          explanation: {
-            en: `Sub-goal "${getFactLabel(factId, facts, 'en')}" successfully resolved via ${rule.id}.`,
-          },
+          explanation: `Sub-goal "${getFactLabel(factId, facts)}" successfully resolved via ${rule.id}.`,
           workingFactsSnapshot: Array.from(workingMemory),
           forwardDeducedSnapshot: [...forwardDeducedIds],
           backwardProvenSnapshot: [...backwardProvenFacts],
@@ -659,9 +632,7 @@ export function runBackwardChaining(
             status: 'proven_backward',
             expandedViaRuleId: rule.id,
             children: ruleChildNodes,
-            explanation: {
-              en: `Proven in backward chaining via ${rule.id}`,
-            },
+            explanation: `Proven in backward chaining via ${rule.id}`,
           },
         };
       }
@@ -677,9 +648,7 @@ export function runBackwardChaining(
       targetFactId: factId,
       supportingFactIds: [],
       missingFactIds: [factId],
-      explanation: {
-        en: `Resolution failed for "${getFactLabel(factId, facts, 'en')}": no candidate rule could satisfy all premises.`,
-      },
+      explanation: `Resolution failed for "${getFactLabel(factId, facts)}": no candidate rule could satisfy all premises.`,
       workingFactsSnapshot: Array.from(workingMemory),
       forwardDeducedSnapshot: [...forwardDeducedIds],
       backwardProvenSnapshot: [...backwardProvenFacts],
@@ -694,9 +663,7 @@ export function runBackwardChaining(
         factId,
         status: 'unproven',
         children: allCandidateChildNodes,
-        explanation: {
-          en: `Failed resolution for ${getFactLabel(factId, facts, 'en')}`,
-        },
+        explanation: `Failed resolution for ${getFactLabel(factId, facts)}`,
       },
     };
   }
@@ -864,77 +831,67 @@ export function analyzeEpistemicBoundaries(
   initialFactIds: string[] = DEFAULT_INITIAL_FACT_IDS,
   inferenceResult: InferenceResult
 ): EpistemicAnalysis {
-  const goalLabelEn = getFactLabel(inferenceResult.targetGoalId, facts, 'en');
+  const goalLabel = getFactLabel(inferenceResult.targetGoalId, facts);
 
-  const guarantees: Record<Language, string>[] = [];
+  const guarantees: string[] = [];
 
   if (inferenceResult.success) {
-    guarantees.push({
-      en: `Formal logical guarantee: Target goal "${goalLabelEn}" is rigorously established via deductive Modus Ponens over observed sensor telemetry.`,
-    });
-    guarantees.push({
-      en: 'Mathematical determinism: No contradictory rules were triggered; the conclusion holds unconditionally within propositional logic boundaries.',
-    });
-    guarantees.push({
-      en: 'Decidability and trace auditability: Every inference step is finite, fully explainable, and reproducible without probabilistic black-boxes.',
-    });
+    guarantees.push(
+      `Formal logical guarantee: Target goal "${goalLabel}" is rigorously established via deductive Modus Ponens over observed sensor telemetry.`
+    );
+    guarantees.push(
+      'Mathematical determinism: No contradictory rules were triggered; the conclusion holds unconditionally within propositional logic boundaries.'
+    );
+    guarantees.push(
+      'Decidability and trace auditability: Every inference step is finite, fully explainable, and reproducible without probabilistic black-boxes.'
+    );
   } else {
-    guarantees.push({
-      en: `Unsatisfiability guarantee: Target goal "${goalLabelEn}" formally cannot be deduced under the current sensor telemetry (Exhaustive negative proof).`,
-    });
-    guarantees.push({
-      en: 'Mutual exclusion integrity: Physically incompatible sensors are strictly isolated (e.g., normal vs low pressure).',
-    });
-    guarantees.push({
-      en: 'Decidability and finite termination: Proof failure is established in finite time after exhaustive branch exploration without cycle divergence.',
-    });
+    guarantees.push(
+      `Unsatisfiability guarantee: Target goal "${goalLabel}" formally cannot be deduced under the current sensor telemetry (Exhaustive negative proof).`
+    );
+    guarantees.push(
+      'Mutual exclusion integrity: Physically incompatible sensors are strictly isolated (e.g., normal vs low pressure).'
+    );
+    guarantees.push(
+      'Decidability and finite termination: Proof failure is established in finite time after exhaustive branch exploration without cycle divergence.'
+    );
   }
 
   // Dynamic sensor alerts for active telemetry
-  const sensorAlerts: { factId: string; note: Record<Language, string> }[] = [];
+  const sensorAlerts: { factId: string; note: string }[] = [];
 
   if (initialFactIds.includes('normal_pressure')) {
     sensorAlerts.push({
       factId: 'normal_pressure',
-      note: {
-        en: 'Normal pressure (4.5 - 5.5 bar): formally clears R5, but does not rule out heat exchanger fouling or jammed bypass valves.',
-      },
+      note: 'Normal pressure (4.5 - 5.5 bar): formally clears R5, but does not rule out heat exchanger fouling or jammed bypass valves.',
     });
   }
 
   if (initialFactIds.includes('low_pressure')) {
     sensorAlerts.push({
       factId: 'low_pressure',
-      note: {
-        en: 'Low pressure (< 3.0 bar): critical hydraulic circuit alert. Satisfies premise for R5 when combined with casing overheating.',
-      },
+      note: 'Low pressure (< 3.0 bar): critical hydraulic circuit alert. Satisfies premise for R5 when combined with casing overheating.',
     });
   }
 
   if (initialFactIds.includes('high_temperature')) {
     sensorAlerts.push({
       factId: 'high_temperature',
-      note: {
-        en: 'Temperature > 85°C: discrete static threshold. Propositional logic ignores the dynamic rate-of-rise gradient (°C/min).',
-      },
+      note: 'Temperature > 85°C: discrete static threshold. Propositional logic ignores the dynamic rate-of-rise gradient (°C/min).',
     });
   }
 
   if (initialFactIds.includes('abnormal_noise')) {
     sensorAlerts.push({
       factId: 'abnormal_noise',
-      note: {
-        en: 'Abnormal noise (> 92 dB): abstracted to vibration by R4 without acoustic FFT frequency spectrum analysis.',
-      },
+      note: 'Abnormal noise (> 92 dB): abstracted to vibration by R4 without acoustic FFT frequency spectrum analysis.',
     });
   }
 
   if (initialFactIds.includes('technician_available')) {
     sensorAlerts.push({
       factId: 'technician_available',
-      note: {
-        en: 'Technician available: physical presence logged, without verification of required safety qualifications (high voltage, LOTO procedures).',
-      },
+      note: 'Technician available: physical presence logged, without verification of required safety qualifications (high voltage, LOTO procedures).',
     });
   }
 

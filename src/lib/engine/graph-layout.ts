@@ -2,8 +2,8 @@ import {
   FactDefinition,
   RuleDefinition,
   ReasoningStep,
-  Language,
 } from './types';
+import { getMutuallyExclusiveFacts } from './knowledge-base';
 import { Node, Edge } from '@xyflow/react';
 
 export type FactNodeStatus =
@@ -26,9 +26,10 @@ export interface FactNodeData {
   fact: FactDefinition;
   status: FactNodeStatus;
   isActive: boolean;
-  language: Language;
   hasTargetHandle: boolean;
   hasSourceHandle: boolean;
+  isTargetGoal?: boolean;
+  mutexLabels?: string[];
   [key: string]: unknown;
 }
 
@@ -36,7 +37,7 @@ export interface RuleNodeData {
   rule: RuleDefinition;
   status: RuleNodeStatus;
   isActive: boolean;
-  language: Language;
+  premisesSummary?: string;
   [key: string]: unknown;
 }
 
@@ -253,26 +254,42 @@ export function deriveEdgeStyle(
 
   if (isProvenOrFired(sourceStatus) && isProvenOrFired(targetStatus)) {
     return {
-      stroke: '#10b981', // Emerald
-      strokeWidth: 1.5,
-      opacity: 0.9,
+      stroke: '#6366f1', // Indigo
+      strokeWidth: 2,
+      opacity: 0.92,
     };
   }
 
   if (isProvenOrFired(sourceStatus)) {
     return {
-      stroke: '#10b981',
-      strokeWidth: 1.25,
-      opacity: 0.7,
+      stroke: '#6366f1',
+      strokeWidth: 1.5,
+      opacity: 0.68,
     };
   }
 
-  // Inactive hairline edge
+  // Inactive subtle edge
   return {
-    stroke: 'var(--border-hairline, #28314a)',
-    strokeWidth: 1.25,
-    opacity: 0.45,
+    stroke: 'var(--border-strong, #3f3f46)',
+    strokeWidth: 1.35,
+    opacity: 0.42,
   };
+}
+
+function formatCompactFactLabel(label: string): string {
+  return label.replace(/\s*\([^)]*\)/g, '').trim();
+}
+
+function buildRulePremisesSummary(
+  rule: RuleDefinition,
+  facts: FactDefinition[]
+): string {
+  return rule.premises
+    .map((pId) => {
+      const raw = facts.find((f) => f.id === pId)?.label ?? pId;
+      return formatCompactFactLabel(raw);
+    })
+    .join(' ∧ ');
 }
 
 /**
@@ -286,7 +303,6 @@ export function buildGraphElements({
   currentStep,
   currentStepIndex,
   allSteps,
-  language,
 }: {
   facts: FactDefinition[];
   rules: RuleDefinition[];
@@ -295,7 +311,6 @@ export function buildGraphElements({
   currentStep: ReasoningStep | undefined;
   currentStepIndex: number;
   allSteps: ReasoningStep[];
-  language: Language;
 }): {
   nodes: Node[];
   edges: Edge[];
@@ -308,12 +323,6 @@ export function buildGraphElements({
   const premiseFactIds = new Set(rules.flatMap((r) => r.premises));
 
   // Determine columns for each node
-  // Column 0: Base facts
-  // Column 1: Depth 0 rules
-  // Column 2: Depth 1 facts
-  // Column 3: Depth 1 rules
-  // Column 4: Depth 2 facts
-  // ...
   const columns: Record<number, Array<{ type: 'fact' | 'rule'; id: string }>> = {};
 
   function addToColumn(col: number, item: { type: 'fact' | 'rule'; id: string }) {
@@ -336,13 +345,13 @@ export function buildGraphElements({
     addToColumn(col, { type: 'rule', id: r.id });
   }
 
-  // Pre-sort Column 0 (Base facts) for optimal logical alignment with domain rules
+  // Group pressure facts together at top (cooling branch) above main R4 -> R1 -> R2 -> R3 cascade
   if (columns[0]) {
     const preferredOrder = [
-      'abnormal_noise',
-      'high_temperature',
       'low_pressure',
       'normal_pressure',
+      'high_temperature',
+      'abnormal_noise',
       'critical_equipment',
       'technician_available',
     ];
@@ -356,38 +365,75 @@ export function buildGraphElements({
     });
   }
 
-  // Compute X coordinates for columns
+  // Compute balanced X coordinates for columns so graph fills canvas legibly
   const columnX: Record<number, number> = {};
   const maxCol = Math.max(0, ...Object.keys(columns).map(Number));
 
-  let currentX = 40;
+  let currentX = 24;
   for (let c = 0; c <= maxCol; c++) {
     columnX[c] = currentX;
-    // Rule columns are narrower (130px), Fact columns are wider (240px)
     const isRuleCol = c % 2 === 1;
-    const colWidth = isRuleCol ? 140 : 250;
-    const gap = 55;
+    const colWidth = isRuleCol ? 112 : 176;
+    const gap = 26;
     currentX += colWidth + gap;
   }
 
   const nodes: Node[] = [];
   const factNodeMap: Record<string, Node> = {};
   const ruleNodeMap: Record<string, Node> = {};
+  const placedY: Record<string, number> = {};
+  const startY = 24;
+  const minVerticalSpacing = 112;
 
-  // Build nodes with spaced Y coordinates
+  // Build nodes using barycenter Y alignment to minimize edge crossings
   for (let c = 0; c <= maxCol; c++) {
     const items = columns[c] || [];
-    const count = items.length;
-    const startY = 40;
-    const strideY = c % 2 === 1 ? 120 : 100;
 
-    items.forEach((item, index) => {
+    const itemsWithIdeal = items.map((item, idx) => {
+      if (c === 0) {
+        return { item, idealY: startY + idx * minVerticalSpacing, idx };
+      }
+
+      const neighborYs: number[] = [];
+      if (item.type === 'rule') {
+        const rule = rules.find((r) => r.id === item.id);
+        for (const pId of rule?.premises ?? []) {
+          if (placedY[`fact:${pId}`] !== undefined) {
+            neighborYs.push(placedY[`fact:${pId}`]);
+          }
+        }
+      } else {
+        const concludingRules = rules.filter((r) => r.conclusion === item.id);
+        for (const r of concludingRules) {
+          if (placedY[`rule:${r.id}`] !== undefined) {
+            neighborYs.push(placedY[`rule:${r.id}`]);
+          }
+        }
+      }
+
+      const idealY =
+        neighborYs.length > 0
+          ? Math.round(neighborYs.reduce((sum, v) => sum + v, 0) / neighborYs.length)
+          : startY + idx * minVerticalSpacing;
+
+      return { item, idealY, idx };
+    });
+
+    if (c > 0) {
+      itemsWithIdeal.sort((a, b) => a.idealY - b.idealY || a.idx - b.idx);
+    }
+
+    let minAllowedY = startY;
+    for (const entry of itemsWithIdeal) {
+      const { item, idealY } = entry;
       const x = columnX[c];
-      const y = startY + index * strideY;
+      const y = Math.max(minAllowedY, idealY);
+      minAllowedY = y + minVerticalSpacing;
+      placedY[`${item.type}:${item.id}`] = y;
 
       if (item.type === 'fact') {
         const fact = facts.find((f) => f.id === item.id);
-        if (!fact) return;
+        if (!fact) continue;
 
         const { status, isActive } = deriveFactStatus(
           fact.id,
@@ -400,6 +446,11 @@ export function buildGraphElements({
 
         const hasTargetHandle = conclusionFactIds.has(fact.id);
         const hasSourceHandle = premiseFactIds.has(fact.id);
+        const mutexIds = getMutuallyExclusiveFacts(fact.id, facts);
+        const mutexLabels = mutexIds.map((mId) => {
+          const raw = facts.find((f) => f.id === mId)?.label ?? mId;
+          return formatCompactFactLabel(raw);
+        });
 
         const node: Node = {
           id: `fact-${fact.id}`,
@@ -409,9 +460,10 @@ export function buildGraphElements({
             fact,
             status,
             isActive,
-            language,
             hasTargetHandle,
             hasSourceHandle,
+            isTargetGoal: fact.id === targetGoalId,
+            mutexLabels,
           } as FactNodeData,
         };
 
@@ -419,7 +471,7 @@ export function buildGraphElements({
         factNodeMap[fact.id] = node;
       } else {
         const rule = rules.find((r) => r.id === item.id);
-        if (!rule) return;
+        if (!rule) continue;
 
         const { status, isActive } = deriveRuleStatus(
           rule,
@@ -436,14 +488,14 @@ export function buildGraphElements({
             rule,
             status,
             isActive,
-            language,
+            premisesSummary: buildRulePremisesSummary(rule, facts),
           } as RuleNodeData,
         };
 
         nodes.push(node);
         ruleNodeMap[rule.id] = node;
       }
-    });
+    }
   }
 
   // Build Edges
@@ -471,7 +523,7 @@ export function buildGraphElements({
         id: `edge-${premiseId}-${rule.id}`,
         source: premiseNode.id,
         target: ruleNode.id,
-        type: 'smoothstep',
+        type: 'default',
         style: {
           stroke: style.stroke,
           strokeWidth: style.strokeWidth,
@@ -498,7 +550,7 @@ export function buildGraphElements({
         id: `edge-${rule.id}-${rule.conclusion}`,
         source: ruleNode.id,
         target: conclusionNode.id,
-        type: 'smoothstep',
+        type: 'default',
         style: {
           stroke: style.stroke,
           strokeWidth: style.strokeWidth,

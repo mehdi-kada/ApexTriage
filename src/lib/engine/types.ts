@@ -1,5 +1,3 @@
-export type Language = 'en';
-
 export type FactCategory = 'observation' | 'context' | 'resource' | 'intermediate' | 'goal';
 
 export type InferenceStrategy = 'mixed' | 'forward' | 'backward';
@@ -24,8 +22,8 @@ export type EpistemicCategory = 'physical_cause' | 'technician_competence' | 'la
 
 export interface FactDefinition {
   id: string;
-  label: Record<Language, string>;
-  description: Record<Language, string>;
+  label: string;
+  description: string;
   category: FactCategory;
   defaultInitial: boolean;
   mutuallyExclusiveWith?: string[];
@@ -35,7 +33,7 @@ export interface RuleDefinition {
   id: string;
   premises: string[]; // Conjunction (AND) of Fact IDs
   conclusion: string; // Deduced Fact ID
-  description: Record<Language, string>;
+  description: string;
   tier: RuleTier;
 }
 
@@ -47,7 +45,7 @@ export interface ReasoningStep {
   targetFactId?: string;
   supportingFactIds: string[];
   missingFactIds?: string[];
-  explanation: Record<Language, string>;
+  explanation: string;
   workingFactsSnapshot: string[];
   forwardDeducedSnapshot: string[];
   backwardProvenSnapshot: string[];
@@ -61,13 +59,13 @@ export interface SubGoalNode {
   status: SubGoalStatus;
   expandedViaRuleId?: string;
   children: SubGoalNode[];
-  explanation: Record<Language, string>;
+  explanation: string;
 }
 
 export interface ScenarioPreset {
   id: string;
-  name: Record<Language, string>;
-  description: Record<Language, string>;
+  name: string;
+  description: string;
   initialFactIds: string[];
   targetGoalId: string;
   defaultStrategy: InferenceStrategy;
@@ -89,7 +87,7 @@ export interface NegativeProofDiagnosis {
   targetGoalId: string;
   candidateRules: CandidateRuleFailure[];
   rootUnsatisfiedFacts: string[];
-  summary: Record<Language, string>;
+  summary: string;
 }
 
 export interface StrategyMetrics {
@@ -124,20 +122,20 @@ export interface StrategyComparison {
 
 export interface EpistemicBoundaryItem {
   id: string;
-  title: Record<Language, string>;
+  title: string;
   category: EpistemicCategory;
-  formalGuarantee: Record<Language, string>;
-  practicalBlindSpot: Record<Language, string>;
+  formalGuarantee: string;
+  practicalBlindSpot: string;
   severity: EpistemicSeverity;
   affectedFactIds: string[];
 }
 
 export interface EpistemicAnalysis {
-  guarantees: Record<Language, string>[];
+  guarantees: string[];
   boundaries: EpistemicBoundaryItem[];
   sensorAlerts: {
     factId: string;
-    note: Record<Language, string>;
+    note: string;
   }[];
 }
 

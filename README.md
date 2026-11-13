@@ -10,7 +10,6 @@ ApexTriage is a declarative expert system and visual reasoning workbench built f
 - **Visual Reasoning Canvas**: Interactive AND/OR dependency graph and hierarchical sub-goal decomposition tree powered by `@xyflow/react`.
 - **Telemetry & Working Memory Ledger**: Real-time tracking of raw observations, deduced facts, and active rule firings.
 - **Analytical Inspector**: Step-by-step hybrid execution trace, algorithmic strategy benchmarking (Forward vs. Backward vs. Mixed), and epistemic boundary checks.
-- **Bilingual Interface**: Full English and French domain localization.
 
 ## Tech Stack
 
