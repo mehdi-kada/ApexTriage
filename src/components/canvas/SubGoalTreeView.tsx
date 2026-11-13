@@ -6,7 +6,6 @@ import {
   FactDefinition,
   RuleDefinition,
   ReasoningStep,
-  Language,
   InferenceStrategy,
 } from '@/lib/engine/types';
 import { calculateTreeDepth } from '@/lib/engine/inference-engine';
@@ -20,7 +19,6 @@ export interface SubGoalTreeViewProps {
   rules: RuleDefinition[];
   targetGoalId: string;
   currentStep?: ReasoningStep;
-  language: Language;
   strategy: InferenceStrategy;
 }
 
@@ -61,7 +59,6 @@ export function buildSubGoalTreeCaption({
   targetGoalId,
   facts,
   rules,
-  language,
 }: {
   treeMode: 'mixed' | 'backward';
   mixedTree?: SubGoalNode;
@@ -69,12 +66,11 @@ export function buildSubGoalTreeCaption({
   targetGoalId: string;
   facts: FactDefinition[];
   rules: RuleDefinition[];
-  language: Language;
 }): string {
   const mixedDepth = calculateTreeDepth(mixedTree);
   const backwardDepth = calculateTreeDepth(backwardTree);
   const getLabel = (id: string) =>
-    facts.find((f) => f.id === id)?.label[language] ?? id;
+    facts.find((f) => f.id === id)?.label ?? id;
   const goalLabel = getLabel(targetGoalId);
   const phase1Nodes = collectUniquePhase1Nodes(mixedTree);
 
@@ -139,14 +135,11 @@ export const SubGoalTreeView: React.FC<SubGoalTreeViewProps> = ({
   rules,
   targetGoalId,
   currentStep,
-  language,
   strategy,
 }) => {
-  // Tree mode selector: 'mixed' or 'backward'
   const [treeMode, setTreeMode] = useState<'mixed' | 'backward'>(
     strategy === 'backward' ? 'backward' : 'mixed'
   );
-  // Collapsed nodes set (empty by default => all expanded)
   const [collapsedNodeIds, setCollapsedNodeIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -155,7 +148,6 @@ export const SubGoalTreeView: React.FC<SubGoalTreeViewProps> = ({
     }
   }, [strategy]);
 
-  // Determine active tree to display
   const activeTree =
     treeMode === 'mixed'
       ? mixedTree ?? currentTree
@@ -171,7 +163,6 @@ export const SubGoalTreeView: React.FC<SubGoalTreeViewProps> = ({
     targetGoalId,
     facts,
     rules,
-    language,
   });
 
   const toggleCollapse = (nodeId: string) => {
@@ -203,8 +194,8 @@ export const SubGoalTreeView: React.FC<SubGoalTreeViewProps> = ({
 
   if (!activeTree) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-canvas font-mono text-xs text-muted">
-        <GitBranch className="w-8 h-8 text-zinc-600 mb-2" />
+      <div className="flex-1 flex flex-col items-center justify-center p-10 text-center bg-canvas text-xs text-muted">
+        <GitBranch className="w-8 h-8 text-muted/60 mb-3" />
         <p>No sub-goal tree available.</p>
       </div>
     );
@@ -212,20 +203,18 @@ export const SubGoalTreeView: React.FC<SubGoalTreeViewProps> = ({
 
   return (
     <div className="flex-1 flex flex-col min-h-0 bg-canvas overflow-hidden select-none">
-      {/* ----------------------------------------------------------- */}
-      {/* 1. Sub-Goal Tree Header Bar                                  */}
-      {/* ----------------------------------------------------------- */}
-      <div className="h-10 shrink-0 border-b border-hairline px-4 flex items-center justify-between bg-canvas text-xs">
-        <div className="flex items-center gap-2">
-          <span className="text-muted hidden sm:inline">Compare Tree:</span>
-          <div className="flex items-center bg-surface border border-hairline p-0.5">
+      {/* Sub-Goal Tree Header Bar */}
+      <div className="shrink-0 px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 bg-canvas text-xs">
+        <div className="flex items-center gap-3">
+          <span className="text-muted hidden lg:inline whitespace-nowrap">Compare Tree</span>
+          <div className="flex items-center bg-surface rounded-full p-1 gap-0.5">
             <button
               type="button"
               onClick={() => setTreeMode('mixed')}
-              className={`px-2.5 py-0.5 text-xs font-medium transition-colors ${
+              className={`px-3 py-1 rounded-full text-xs font-medium transition-all whitespace-nowrap ${
                 treeMode === 'mixed'
-                  ? 'bg-canvas text-primary border border-hairline font-semibold'
-                  : 'text-muted hover:text-primary border border-transparent'
+                  ? 'bg-elevated text-primary shadow-sm font-semibold'
+                  : 'text-muted hover:text-primary'
               }`}
             >
               Mixed (Depth {mixedDepth})
@@ -233,10 +222,10 @@ export const SubGoalTreeView: React.FC<SubGoalTreeViewProps> = ({
             <button
               type="button"
               onClick={() => setTreeMode('backward')}
-              className={`px-2.5 py-0.5 text-xs font-medium transition-colors ${
+              className={`px-3 py-1 rounded-full text-xs font-medium transition-all whitespace-nowrap ${
                 treeMode === 'backward'
-                  ? 'bg-canvas text-primary border border-hairline font-semibold'
-                  : 'text-muted hover:text-primary border border-transparent'
+                  ? 'bg-elevated text-primary shadow-sm font-semibold'
+                  : 'text-muted hover:text-primary'
               }`}
             >
               Backward (Depth {backwardDepth})
@@ -244,36 +233,33 @@ export const SubGoalTreeView: React.FC<SubGoalTreeViewProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-3 text-xs text-muted">
+        <div className="flex items-center gap-2 text-xs text-muted shrink-0">
           <button
             type="button"
             onClick={handleExpandAll}
-            className="hover:text-primary transition-colors"
+            className="px-2.5 py-1 rounded-full hover:bg-surface hover:text-primary transition-colors whitespace-nowrap"
           >
             Expand all
           </button>
-          <span>/</span>
+          <span className="text-muted/40">·</span>
           <button
             type="button"
             onClick={handleCollapseAll}
-            className="hover:text-primary transition-colors"
+            className="px-2.5 py-1 rounded-full hover:bg-surface hover:text-primary transition-colors whitespace-nowrap"
           >
             Collapse all
           </button>
         </div>
       </div>
 
-      {/* ----------------------------------------------------------- */}
-      {/* 2. Top-Down Schematic Tree Canvas                            */}
-      {/* ----------------------------------------------------------- */}
-      <div className="flex-1 overflow-auto p-6">
-        <div className="min-w-fit flex flex-col items-center">
+      {/* Top-Down Schematic Tree Canvas */}
+      <div className="flex-1 overflow-auto px-4 py-6">
+        <div className="min-w-fit mx-auto flex flex-col items-center">
           <TreeNodeRenderer
             node={activeTree}
             facts={facts}
             rules={rules}
             currentStep={currentStep}
-            language={language}
             treeMode={treeMode}
             isRoot={true}
             collapsedNodeIds={collapsedNodeIds}
@@ -282,9 +268,9 @@ export const SubGoalTreeView: React.FC<SubGoalTreeViewProps> = ({
         </div>
 
         {/* Concise Takeaway Note */}
-        <div className="mt-8 pt-4 border-t border-hairline text-xs text-secondary max-w-2xl mx-auto text-center">
+        <p className="mt-10 text-xs text-secondary max-w-xl mx-auto text-center leading-relaxed">
           {takeawayCaption}
-        </div>
+        </p>
       </div>
     </div>
   );
@@ -299,7 +285,6 @@ interface TreeNodeRendererProps {
   facts: FactDefinition[];
   rules: RuleDefinition[];
   currentStep?: ReasoningStep;
-  language: Language;
   treeMode: 'mixed' | 'backward';
   isRoot?: boolean;
   collapsedNodeIds: Set<string>;
@@ -311,7 +296,6 @@ const TreeNodeRenderer: React.FC<TreeNodeRendererProps> = ({
   facts,
   rules,
   currentStep,
-  language,
   treeMode,
   isRoot = false,
   collapsedNodeIds,
@@ -329,42 +313,48 @@ const TreeNodeRenderer: React.FC<TreeNodeRendererProps> = ({
     (node.expandedViaRuleId && currentStep?.ruleId === node.expandedViaRuleId);
 
   // Status visual tokens
-  let borderClass = 'border-hairline';
+  let borderClass = 'border border-hairline';
   let indicatorBg = 'bg-zinc-500';
   let statusBadgeText = '';
   let statusTextColor = 'text-muted';
+  let bgTone = 'bg-surface';
 
   switch (node.status) {
     case 'initial_fact':
-      borderClass = 'border-emerald-500/80';
-      indicatorBg = 'bg-emerald-500';
+      borderClass = 'border border-sky-500/45';
+      bgTone = 'bg-elevated';
+      indicatorBg = 'bg-sky-500';
       statusBadgeText = 'Known Fact';
-      statusTextColor = 'text-emerald-500';
+      statusTextColor = 'text-sky-600 dark:text-sky-400';
       break;
     case 'deduced_phase1': {
       const phase1Rule =
         rules.find((r) => r.conclusion === node.factId && r.tier === 'sensor_abstraction') ??
         rules.find((r) => r.conclusion === node.factId);
-      borderClass = 'border-sky-500/80';
+      borderClass = 'border border-sky-500/65';
+      bgTone = 'bg-sky-500/[0.06]';
       indicatorBg = 'bg-sky-500';
       statusBadgeText = `Phase 1${phase1Rule ? ` (${phase1Rule.id})` : ''}`;
-      statusTextColor = 'text-sky-500';
+      statusTextColor = 'text-sky-600 dark:text-sky-400';
       break;
     }
     case 'proven_backward':
-      borderClass = 'border-emerald-500';
+      borderClass = 'border border-emerald-500/55';
+      bgTone = 'bg-emerald-500/[0.06]';
       indicatorBg = 'bg-emerald-500';
       statusBadgeText = 'Proven';
-      statusTextColor = 'text-emerald-500';
+      statusTextColor = 'text-emerald-600 dark:text-emerald-400';
       break;
     case 'unproven':
-      borderClass = 'border-red-500/80';
+      borderClass = 'border border-red-500/50';
+      bgTone = 'bg-red-500/10';
       indicatorBg = 'bg-red-500';
       statusBadgeText = 'Missing';
-      statusTextColor = 'text-red-500';
+      statusTextColor = 'text-red-600 dark:text-red-400';
       break;
     default:
-      borderClass = 'border-hairline';
+      borderClass = 'border border-hairline';
+      bgTone = 'bg-surface';
       indicatorBg = 'bg-zinc-500';
       statusBadgeText = 'Unknown';
       statusTextColor = 'text-muted';
@@ -375,33 +365,39 @@ const TreeNodeRenderer: React.FC<TreeNodeRendererProps> = ({
     <div className="flex flex-col items-center">
       {/* Fact Node Card */}
       <div
-        className={`relative w-56 sm:w-64 rounded-[2px] ${
+        className={`relative w-40 xl:w-[164px] rounded-2xl shadow-sm ${
           isActiveInStep
-            ? 'border-[1.5px] border-amber-500 bg-amber-500/10'
-            : `border ${borderClass} bg-surface`
+            ? 'border-[1.5px] border-amber-500/80 bg-amber-500/10'
+            : `${borderClass} ${bgTone}`
         } px-3 py-2.5 transition-colors duration-150`}
       >
-        <div className="flex items-center justify-between font-mono text-[10px] mb-1 leading-none">
-          <span className="text-muted uppercase">
+        <div className="flex items-center justify-between text-[11px] mb-1.5 leading-none">
+          <span
+            className={
+              isRoot
+                ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
+                : 'text-sky-600/85 dark:text-sky-400/85 font-medium'
+            }
+          >
             {isRoot ? 'Goal' : 'Sub-Goal'}
           </span>
           <div className="flex items-center gap-1.5">
-            <span className={`w-1.5 h-1.5 ${indicatorBg}`} />
-            <span className={`font-semibold ${statusTextColor}`}>
+            <span className={`w-1.5 h-1.5 rounded-full ${indicatorBg}`} />
+            <span className={`font-medium ${statusTextColor}`}>
               {statusBadgeText}
             </span>
           </div>
         </div>
 
         <div className="flex items-center justify-between gap-2">
-          <div className="font-sans font-medium text-xs text-primary leading-snug">
-            {fact?.label[language] ?? node.factId}
+          <div className="font-sans font-medium text-[13px] text-primary leading-snug">
+            {fact?.label ?? node.factId}
           </div>
           {hasChildren && (
             <button
               type="button"
               onClick={() => onToggleCollapse(node.id)}
-              className="text-muted hover:text-primary p-0.5 shrink-0"
+              className="text-muted hover:text-primary p-1 rounded-full hover:bg-surface-hover shrink-0 transition-colors"
               title={isCollapsed ? 'Expand' : 'Collapse'}
             >
               {isCollapsed ? (
@@ -417,11 +413,12 @@ const TreeNodeRenderer: React.FC<TreeNodeRendererProps> = ({
       {/* Rule Junction (if expanded via a rule) */}
       {!isCollapsed && node.expandedViaRuleId && (
         <div className="flex flex-col items-center w-full">
-          <div className="w-[1px] h-3.5 bg-hairline" />
-          <div className="px-2.5 py-0.5 border border-hairline bg-canvas font-mono text-[10px] text-secondary">
-            via <span className="font-bold text-primary">Rule {node.expandedViaRuleId}</span> (AND)
+          <div className="w-[1px] h-4 bg-border-strong" />
+          <div className="px-3 py-1 rounded-full bg-violet-500/10 border border-violet-500/25 shadow-sm text-[11px] text-violet-700 dark:text-violet-300">
+            via <span className="font-semibold">Rule {node.expandedViaRuleId}</span>{' '}
+            <span className="text-violet-600/75 dark:text-violet-400/75">(AND)</span>
           </div>
-          {hasChildren && <div className="w-[1px] h-3.5 bg-hairline" />}
+          {hasChildren && <div className="w-[1px] h-4 bg-border-strong" />}
         </div>
       )}
 
@@ -437,22 +434,21 @@ const TreeNodeRenderer: React.FC<TreeNodeRendererProps> = ({
               <div
                 key={childNode.id}
                 className={`relative flex flex-col items-center ${
-                  isMultiple ? 'px-2.5 sm:px-4' : ''
+                  isMultiple ? 'px-1.5 sm:px-2' : ''
                 }`}
               >
                 {isMultiple && !isFirst && (
-                  <div className="absolute top-0 left-0 right-1/2 h-[1px] bg-hairline" />
+                  <div className="absolute top-0 left-0 right-1/2 h-[1px] bg-border-strong" />
                 )}
                 {isMultiple && !isLast && (
-                  <div className="absolute top-0 left-1/2 right-0 h-[1px] bg-hairline" />
+                  <div className="absolute top-0 left-1/2 right-0 h-[1px] bg-border-strong" />
                 )}
-                <div className="w-[1px] h-4 bg-hairline" />
+                <div className="w-[1px] h-4 bg-border-strong" />
                 <TreeNodeRenderer
                   node={childNode}
                   facts={facts}
                   rules={rules}
                   currentStep={currentStep}
-                  language={language}
                   treeMode={treeMode}
                   isRoot={false}
                   collapsedNodeIds={collapsedNodeIds}

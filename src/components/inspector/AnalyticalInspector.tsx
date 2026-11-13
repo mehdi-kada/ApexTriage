@@ -2,7 +2,6 @@
 
 import React, { useState, useMemo } from 'react';
 import {
-  Language,
   InferenceStrategy,
   FactDefinition,
   RuleDefinition,
@@ -11,7 +10,7 @@ import {
   EpistemicAnalysis,
   ReasoningStep,
 } from '@/lib/engine/types';
-import { DICTIONARY } from '@/lib/i18n';
+import { deriveOperationalVerdict } from '@/lib/engine/decision-summary';
 import {
   ShieldCheck,
   AlertCircle,
@@ -19,7 +18,6 @@ import {
 } from 'lucide-react';
 
 export interface AnalyticalInspectorProps {
-  language: Language;
   strategy: InferenceStrategy;
   targetGoalId: string;
   facts: FactDefinition[];
@@ -72,7 +70,6 @@ export function buildBenchmarkSynthesis(
 }
 
 export const AnalyticalInspector: React.FC<AnalyticalInspectorProps> = ({
-  language,
   strategy,
   targetGoalId,
   facts,
@@ -83,10 +80,28 @@ export const AnalyticalInspector: React.FC<AnalyticalInspectorProps> = ({
   epistemic,
 }) => {
   const [activeTab, setActiveTab] = useState<InspectorTab>('trace');
-  const t = DICTIONARY[language].inspector;
+
+  const operationalVerdict = useMemo(
+    () =>
+      deriveOperationalVerdict({
+        targetGoalId,
+        facts,
+        strategy,
+        isGoalProven: inferenceResult.success,
+        isEvaluating: false,
+        workingFactIds: inferenceResult.finalWorkingMemory,
+      }),
+    [
+      targetGoalId,
+      facts,
+      strategy,
+      inferenceResult.success,
+      inferenceResult.finalWorkingMemory,
+    ]
+  );
 
   const getFactLabel = (factId: string) =>
-    facts.find((f) => f.id === factId)?.label[language] ?? factId;
+    facts.find((f) => f.id === factId)?.label ?? factId;
 
   // Group steps by reasoning phase
   const groupedSteps = useMemo(() => {
@@ -108,26 +123,26 @@ export const AnalyticalInspector: React.FC<AnalyticalInspectorProps> = ({
   }, [inferenceResult.steps]);
 
   return (
-    <aside className="h-full flex flex-col min-h-0 bg-canvas text-primary border-l border-hairline select-none overflow-hidden">
+    <aside className="h-full flex flex-col min-h-0 bg-canvas text-primary select-none overflow-hidden">
       {/* ----------------------------------------------------------- */}
-      {/* 1. Single Clean Tab Bar                                     */}
+      {/* 1. Clean Pill Tab Bar                                       */}
       {/* ----------------------------------------------------------- */}
-      <div className="h-10 shrink-0 border-b border-hairline bg-canvas flex items-center px-3 gap-1 text-xs">
+      <div className="shrink-0 px-5 pt-4 pb-3 border-b border-hairline bg-canvas flex items-center gap-1.5 text-xs">
         {(
           [
-            { id: 'trace', label: 'Steps & Proof' },
-            { id: 'benchmark', label: 'Compare' },
-            { id: 'epistemic', label: 'Limits' },
+            { id: 'trace', label: 'Trace & Proof' },
+            { id: 'benchmark', label: 'Strategy Compare' },
+            { id: 'epistemic', label: 'AI Limits' },
           ] as const
         ).map((tab) => (
           <button
             key={tab.id}
             type="button"
             onClick={() => setActiveTab(tab.id)}
-            className={`h-full px-3 border-b-2 transition-colors whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded-full transition-all whitespace-nowrap ${
               activeTab === tab.id
-                ? 'border-emerald-500 text-primary font-semibold'
-                : 'border-transparent text-muted hover:text-primary'
+                ? 'bg-surface text-primary font-semibold shadow-sm'
+                : 'text-muted hover:text-primary hover:bg-surface/50'
             }`}
           >
             {tab.label}
@@ -138,63 +153,84 @@ export const AnalyticalInspector: React.FC<AnalyticalInspectorProps> = ({
       {/* ----------------------------------------------------------- */}
       {/* 2. Scrollable Body Content per Tab                          */}
       {/* ----------------------------------------------------------- */}
-      <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-5">
+      <div className="flex-1 min-h-0 overflow-y-auto px-6 py-5 space-y-7">
         {/* ========================================================= */}
         {/* TAB 1: EXECUTION TRACE & NEGATIVE PROOF                   */}
         {/* ========================================================= */}
         {activeTab === 'trace' && (
-          <div className="space-y-5">
-            {/* Target Goal Verdict Summary */}
-            <div className="p-3 border border-hairline bg-surface space-y-1.5">
+          <div className="space-y-7">
+            {/* Containerless Target Goal Verdict Summary */}
+            <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-primary truncate">
+                <span className="text-xs font-medium text-muted truncate">
                   {getFactLabel(targetGoalId)}
                 </span>
                 <span
-                  className={`font-mono text-[10px] font-semibold uppercase flex items-center gap-1.5 shrink-0 ${
-                    inferenceResult.success ? 'text-emerald-500' : 'text-red-500'
+                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold flex items-center gap-1.5 shrink-0 ${
+                    inferenceResult.success
+                      ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400'
+                      : 'bg-red-500/12 text-red-600 dark:text-red-400'
                   }`}
                 >
                   <span
-                    className={`w-1.5 h-1.5 inline-block ${
+                    className={`w-1.5 h-1.5 rounded-full inline-block ${
                       inferenceResult.success ? 'bg-emerald-500' : 'bg-red-500'
                     }`}
                   />
                   <span>{inferenceResult.success ? 'Proven' : 'Unproven'}</span>
                 </span>
               </div>
-              <p className="text-xs text-secondary leading-snug">
-                {inferenceResult.success ? t.verdictEstablished : t.verdictFailed}
+              <div
+                className={`text-[15px] font-semibold leading-snug ${
+                  operationalVerdict.tone === 'proven'
+                    ? 'text-primary'
+                    : operationalVerdict.tone === 'hold'
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-red-600 dark:text-red-400'
+                }`}
+              >
+                {operationalVerdict.headline}
+              </div>
+              <p className="text-xs text-secondary leading-relaxed">
+                {operationalVerdict.detail}
               </p>
             </div>
 
-            {/* Negative Proof Diagnosis (If unproven) */}
+            {/* Negative Proof Diagnosis (Soft tinted block, no borders) */}
             {!inferenceResult.success && inferenceResult.negativeProof && (
-              <div className="p-3 border-l-2 border-red-500 bg-surface/60 space-y-3 text-xs">
-                <div className="flex items-center gap-1.5 text-red-500 font-semibold">
-                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+              <div className="p-4 rounded-2xl bg-red-500/8 space-y-3 text-xs">
+                <div className="flex items-center gap-2 text-red-600 dark:text-red-400 font-semibold">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>Why this goal failed</span>
                 </div>
 
                 {inferenceResult.negativeProof.candidateRules.map((cRule) => (
                   <div
                     key={cRule.ruleId}
-                    className="pt-2 border-t border-hairline space-y-1.5"
+                    className="pt-2.5 border-t border-red-500/15 space-y-2"
                   >
-                    <div className="font-mono text-[11px] font-semibold text-primary">
-                      Rule {cRule.ruleId} conditions:
+                    <div className="font-mono text-[11px] font-semibold text-primary flex items-center gap-1.5">
+                      <span className="px-2 py-0.5 rounded-full bg-violet-500/12 text-violet-600 dark:text-violet-300">
+                        {cRule.ruleId}
+                      </span>
+                      <span className="font-sans text-secondary font-medium">
+                        conditions
+                      </span>
                     </div>
 
-                    <div className="space-y-1 text-xs">
+                    <div className="space-y-1.5 text-xs">
                       {cRule.satisfiedPremises.map((p) => (
-                        <div key={p} className="flex items-center gap-1.5 text-emerald-500">
-                          <span className="font-mono font-bold">✓</span>
+                        <div
+                          key={p}
+                          className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400"
+                        >
+                          <span className="font-semibold">✓</span>
                           <span>{getFactLabel(p)}</span>
                         </div>
                       ))}
                       {cRule.unsatisfiedPremises.map((p) => (
-                        <div key={p} className="flex items-center gap-1.5 text-red-500">
-                          <span className="font-mono font-bold">✕</span>
+                        <div key={p} className="flex items-center gap-2 text-red-600 dark:text-red-400">
+                          <span className="font-semibold">✕</span>
                           <span>{getFactLabel(p)}</span>
                           <span className="text-muted text-[11px]">(missing)</span>
                         </div>
@@ -202,8 +238,8 @@ export const AnalyticalInspector: React.FC<AnalyticalInspectorProps> = ({
                     </div>
 
                     {cRule.blockedByExclusion && (
-                      <div className="text-[11px] text-amber-500 pt-1 flex items-center gap-1.5">
-                        <AlertTriangle className="w-3 h-3 shrink-0" />
+                      <div className="text-[11px] text-amber-600 dark:text-amber-400 pt-1 flex items-center gap-1.5">
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                         <span>
                           Blocked because{' '}
                           <strong>
@@ -219,7 +255,7 @@ export const AnalyticalInspector: React.FC<AnalyticalInspectorProps> = ({
             )}
 
             {/* Step-by-Step Timeline */}
-            <div className="space-y-4">
+            <div className="space-y-5">
               <div className="flex items-center justify-between">
                 <span className="section-header">Reasoning Steps</span>
                 <span className="text-[11px] text-muted">Click a step to inspect</span>
@@ -227,13 +263,13 @@ export const AnalyticalInspector: React.FC<AnalyticalInspectorProps> = ({
 
               {/* Group 1: Phase 1 Forward Immediate */}
               {groupedSteps.phase1.length > 0 && (
-                <div className="space-y-2">
-                  <div className="text-[11px] font-mono font-semibold text-sky-500 flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 bg-sky-500 shrink-0" />
+                <div className="space-y-3">
+                  <div className="text-xs font-medium text-sky-600 dark:text-sky-400 flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-sky-500 shrink-0" />
                     <span>Phase 1 · Forward Sweep</span>
                   </div>
 
-                  <div className="border-l border-hairline ml-2 pl-3 space-y-2">
+                  <div className="border-l border-hairline ml-1 pl-4 space-y-2">
                     {groupedSteps.phase1.map((step) => (
                       <StepTimelineItem
                         key={step.stepNumber}
@@ -242,7 +278,6 @@ export const AnalyticalInspector: React.FC<AnalyticalInspectorProps> = ({
                         isSelected={currentStepIndex === step.stepNumber - 1}
                         onSelectStep={onSelectStep}
                         facts={facts}
-                        language={language}
                         strategy={strategy}
                       />
                     ))}
@@ -252,9 +287,9 @@ export const AnalyticalInspector: React.FC<AnalyticalInspectorProps> = ({
 
               {/* Group 2: Phase 2 Goal-Directed Backward */}
               {groupedSteps.phase2.length > 0 && (
-                <div className="space-y-2 pt-1">
-                  <div className="text-[11px] font-mono font-semibold text-emerald-500 flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 bg-emerald-500 shrink-0" />
+                <div className="space-y-3 pt-1">
+                  <div className="text-xs font-medium text-violet-600 dark:text-violet-400 flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-violet-500 shrink-0" />
                     <span>
                       {strategy === 'mixed'
                         ? 'Phase 2 · Backward Goal Check'
@@ -262,7 +297,7 @@ export const AnalyticalInspector: React.FC<AnalyticalInspectorProps> = ({
                     </span>
                   </div>
 
-                  <div className="border-l border-hairline ml-2 pl-3 space-y-2">
+                  <div className="border-l border-hairline ml-1 pl-4 space-y-2">
                     {groupedSteps.phase2.map((step) => (
                       <StepTimelineItem
                         key={step.stepNumber}
@@ -271,7 +306,6 @@ export const AnalyticalInspector: React.FC<AnalyticalInspectorProps> = ({
                         isSelected={currentStepIndex === step.stepNumber - 1}
                         onSelectStep={onSelectStep}
                         facts={facts}
-                        language={language}
                         strategy={strategy}
                       />
                     ))}
@@ -281,13 +315,13 @@ export const AnalyticalInspector: React.FC<AnalyticalInspectorProps> = ({
 
               {/* Group 3: Pure Forward Saturation */}
               {groupedSteps.saturation.length > 0 && (
-                <div className="space-y-2 pt-1">
-                  <div className="text-[11px] font-mono font-semibold text-secondary flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 bg-zinc-500 shrink-0" />
+                <div className="space-y-3 pt-1">
+                  <div className="text-xs font-medium text-sky-600 dark:text-sky-400 flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-sky-500 shrink-0" />
                     <span>Forward Pass</span>
                   </div>
 
-                  <div className="border-l border-hairline ml-2 pl-3 space-y-2">
+                  <div className="border-l border-hairline ml-1 pl-4 space-y-2">
                     {groupedSteps.saturation.map((step) => (
                       <StepTimelineItem
                         key={step.stepNumber}
@@ -296,7 +330,6 @@ export const AnalyticalInspector: React.FC<AnalyticalInspectorProps> = ({
                         isSelected={currentStepIndex === step.stepNumber - 1}
                         onSelectStep={onSelectStep}
                         facts={facts}
-                        language={language}
                         strategy={strategy}
                       />
                     ))}
@@ -328,8 +361,8 @@ export const AnalyticalInspector: React.FC<AnalyticalInspectorProps> = ({
 
           const cellClass = (isBest: boolean) =>
             isBest
-              ? 'p-2.5 text-center text-xs font-bold text-emerald-500 tabular-nums'
-              : 'p-2.5 text-center text-xs text-primary tabular-nums';
+              ? 'py-3 text-center text-xs font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums'
+              : 'py-3 text-center text-xs text-primary tabular-nums';
 
           const synthesisText = buildBenchmarkSynthesis(
             comparison,
@@ -337,24 +370,25 @@ export const AnalyticalInspector: React.FC<AnalyticalInspectorProps> = ({
           );
 
           return (
-            <div className="space-y-5 text-xs">
-              <div>
+            <div className="space-y-7 text-xs">
+              <div className="space-y-1.5">
                 <div className="section-header">Strategy Comparison</div>
-                <p className="text-xs text-muted mt-1 leading-relaxed">
+                <p className="text-xs text-muted leading-relaxed">
                   How Mixed, Forward, and Backward chaining perform on the current scenario.
                 </p>
               </div>
 
-              <div className="border border-hairline divide-y divide-hairline font-mono">
-                <div className="grid grid-cols-4 bg-surface divide-x divide-hairline text-[10px] text-muted font-bold uppercase">
-                  <div className="p-2.5">Metric</div>
-                  <div className="p-2.5 text-center">Mixed</div>
-                  <div className="p-2.5 text-center">Forward</div>
-                  <div className="p-2.5 text-center">Backward</div>
+              {/* Clean Borderless Metric Table */}
+              <div className="divide-y divide-hairline-subtle">
+                <div className="grid grid-cols-4 pb-2.5 text-[11px] text-muted font-medium">
+                  <div>Metric</div>
+                  <div className="text-center">Mixed</div>
+                  <div className="text-center">Forward</div>
+                  <div className="text-center">Backward</div>
                 </div>
 
-                <div className="grid grid-cols-4 divide-x divide-hairline items-center">
-                  <div className="p-2.5 text-xs text-secondary font-sans">Rule Checks</div>
+                <div className="grid grid-cols-4 items-center">
+                  <div className="py-3 text-xs text-secondary">Rule Checks</div>
                   <div className={cellClass(m.rulesEvaluated === minRuleChecks)}>
                     {m.rulesEvaluated}
                   </div>
@@ -366,21 +400,21 @@ export const AnalyticalInspector: React.FC<AnalyticalInspectorProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-4 divide-x divide-hairline items-center">
-                  <div className="p-2.5 text-xs text-secondary font-sans">Rules Fired</div>
-                  <div className="p-2.5 text-center text-xs text-primary tabular-nums">
+                <div className="grid grid-cols-4 items-center">
+                  <div className="py-3 text-xs text-secondary">Rules Fired</div>
+                  <div className="py-3 text-center text-xs text-primary tabular-nums">
                     {m.rulesFired}
                   </div>
-                  <div className="p-2.5 text-center text-xs text-primary tabular-nums">
+                  <div className="py-3 text-center text-xs text-primary tabular-nums">
                     {f.rulesFired}
                   </div>
-                  <div className="p-2.5 text-center text-xs text-primary tabular-nums">
+                  <div className="py-3 text-center text-xs text-primary tabular-nums">
                     {b.rulesFired}
                   </div>
                 </div>
 
-                <div className="grid grid-cols-4 divide-x divide-hairline items-center">
-                  <div className="p-2.5 text-xs text-secondary font-sans">Tree Depth</div>
+                <div className="grid grid-cols-4 items-center">
+                  <div className="py-3 text-xs text-secondary">Tree Depth</div>
                   <div
                     className={cellClass(
                       comparison.mixed.success && m.maxSubGoalDepth === minProvenDepth
@@ -404,8 +438,8 @@ export const AnalyticalInspector: React.FC<AnalyticalInspectorProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-4 divide-x divide-hairline items-center">
-                  <div className="p-2.5 text-xs text-secondary font-sans">Extra Facts</div>
+                <div className="grid grid-cols-4 items-center">
+                  <div className="py-3 text-xs text-secondary">Extra Facts</div>
                   <div className={cellClass(m.offGoalDeductions === minOffGoal)}>
                     {m.offGoalDeductions}
                   </div>
@@ -417,8 +451,8 @@ export const AnalyticalInspector: React.FC<AnalyticalInspectorProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-4 divide-x divide-hairline items-center">
-                  <div className="p-2.5 text-xs text-secondary font-sans">Trace Steps</div>
+                <div className="grid grid-cols-4 items-center">
+                  <div className="py-3 text-xs text-secondary">Trace Steps</div>
                   <div className={cellClass(m.totalSteps === minSteps)}>
                     {m.totalSteps}
                   </div>
@@ -431,9 +465,10 @@ export const AnalyticalInspector: React.FC<AnalyticalInspectorProps> = ({
                 </div>
               </div>
 
-              <div className="p-3 bg-surface border border-hairline space-y-1.5">
+              {/* Open Editorial Synthesis */}
+              <div className="pt-2 space-y-2">
                 <div className="text-xs font-semibold text-primary">
-                  {t.benchmarkSynthesisTitle}
+                  Strategy Analysis
                 </div>
                 <p className="text-xs text-secondary leading-relaxed">
                   {synthesisText}
@@ -447,35 +482,35 @@ export const AnalyticalInspector: React.FC<AnalyticalInspectorProps> = ({
         {/* TAB 3: EPISTEMIC & OPERATIONAL BOUNDARIES                 */}
         {/* ========================================================= */}
         {activeTab === 'epistemic' && (
-          <div className="space-y-5 text-xs">
-            <div className="space-y-2">
-              <div className="text-xs font-semibold text-emerald-500 flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+          <div className="space-y-7 text-xs">
+            <div className="space-y-3">
+              <div className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 shrink-0" />
                 <span>What the Logic Guarantees</span>
               </div>
-              <div className="space-y-2 border-l-2 border-emerald-500/40 pl-3">
+              <div className="space-y-2.5 border-l-2 border-emerald-500/35 pl-4">
                 {epistemic.guarantees.map((guarantee, idx) => (
                   <p key={idx} className="text-xs text-secondary leading-relaxed">
-                    {guarantee[language]}
+                    {guarantee}
                   </p>
                 ))}
               </div>
             </div>
 
-            <div className="space-y-3 pt-3 border-t border-hairline">
-              <div className="text-xs font-semibold text-amber-500 flex items-center gap-1.5">
-                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+            <div className="space-y-4">
+              <div className="text-xs font-semibold text-amber-600 dark:text-amber-400 flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>Real-World Blind Spots</span>
               </div>
 
-              <div className="divide-y divide-hairline border-t border-b border-hairline">
+              <div className="space-y-5">
                 {epistemic.boundaries.map((boundary) => (
-                  <div key={boundary.id} className="py-3 space-y-1.5">
-                    <div className="font-semibold text-primary">
-                      {boundary.title[language]}
+                  <div key={boundary.id} className="space-y-1.5">
+                    <div className="font-semibold text-primary text-[13px]">
+                      {boundary.title}
                     </div>
                     <p className="text-xs text-secondary leading-relaxed">
-                      {boundary.practicalBlindSpot[language]}
+                      {boundary.practicalBlindSpot}
                     </p>
                   </div>
                 ))}
@@ -483,19 +518,20 @@ export const AnalyticalInspector: React.FC<AnalyticalInspectorProps> = ({
             </div>
 
             {epistemic.sensorAlerts.length > 0 && (
-              <div className="space-y-2.5 pt-3 border-t border-hairline">
-                <div className="section-header">{t.sensorAlertsTitle}</div>
-                <div className="space-y-2">
+              <div className="space-y-3 pt-2">
+                <div className="section-header">Active Sensor Epistemic Alerts</div>
+                <div className="space-y-2.5">
                   {epistemic.sensorAlerts.map((alert) => (
                     <div
                       key={alert.factId}
-                      className="p-2.5 border border-hairline bg-surface space-y-1"
+                      className="p-3.5 rounded-2xl bg-surface/75 space-y-1.5"
                     >
-                      <div className="font-mono text-[10px] font-semibold text-amber-500">
-                        {getFactLabel(alert.factId)}
+                      <div className="flex items-center gap-2 text-xs font-semibold text-sky-600 dark:text-sky-400">
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
+                        <span>{getFactLabel(alert.factId)}</span>
                       </div>
                       <p className="text-xs text-secondary leading-relaxed">
-                        {alert.note[language]}
+                        {alert.note}
                       </p>
                     </div>
                   ))}
@@ -519,7 +555,6 @@ interface StepTimelineItemProps {
   isSelected: boolean;
   onSelectStep: (stepIndex: number) => void;
   facts: FactDefinition[];
-  language: Language;
   strategy: InferenceStrategy;
 }
 
@@ -529,88 +564,101 @@ const StepTimelineItem: React.FC<StepTimelineItemProps> = ({
   isSelected,
   onSelectStep,
   facts,
-  language,
   strategy,
 }) => {
   let markerBg = 'bg-zinc-500';
   if (isSelected) {
-    markerBg = 'bg-amber-500';
+    markerBg = 'bg-amber-500 ring-4 ring-amber-500/20';
   } else if (step.action === 'subgoal_failed') {
     markerBg = 'bg-red-500';
-  } else if (step.phase === 'forward_immediate') {
+  } else if (step.action === 'subgoal_proven') {
+    markerBg = 'bg-emerald-500';
+  } else if (
+    step.phase === 'forward_immediate' ||
+    step.phase === 'forward_saturation'
+  ) {
     markerBg = 'bg-sky-500';
   } else if (step.phase === 'backward_goal') {
-    markerBg = 'bg-emerald-500';
+    markerBg = 'bg-violet-500';
   }
 
   const actionLabel = ACTION_LABELS[step.action] ?? step.action;
+  const actionColor =
+    step.action === 'subgoal_proven'
+      ? 'text-emerald-600 dark:text-emerald-400'
+      : step.action === 'subgoal_failed'
+      ? 'text-red-600 dark:text-red-400'
+      : step.action === 'rule_fired'
+      ? 'text-violet-600 dark:text-violet-300'
+      : 'text-primary';
 
   return (
     <div
       onClick={() => onSelectStep(index)}
-      className={`relative cursor-pointer p-2 transition-colors ${
+      className={`relative cursor-pointer rounded-xl transition-colors ${
         isSelected
-          ? 'bg-surface border border-amber-500/50'
-          : 'hover:bg-surface/60 border border-transparent'
+          ? 'bg-surface p-3.5'
+          : 'p-2.5 hover:bg-surface/50'
       }`}
     >
-      {/* Node Marker along the vertical left line */}
+      {/* Circular Node Marker along the vertical left line */}
       <span
-        className={`absolute top-3.5 ${markerBg} ${
-          isSelected ? '-left-[17px] w-2.5 h-2.5' : '-left-[16px] w-2 h-2'
+        className={`absolute top-4 rounded-full transition-all ${markerBg} ${
+          isSelected ? '-left-[21px] w-2.5 h-2.5' : '-left-[20px] w-2 h-2'
         }`}
       />
 
       {/* Top Header: Step number, Action & Rule ID */}
-      <div className="flex items-center justify-between font-mono text-[10px] mb-1">
-        <div className="flex items-center gap-1.5">
-          <span className="font-bold text-muted tabular-nums">
+      <div className="flex items-center justify-between text-[11px] mb-1.5">
+        <div className="flex items-center gap-2">
+          <span className="font-mono font-semibold text-muted tabular-nums">
             #{step.stepNumber}
           </span>
-          <span className="text-primary font-semibold">{actionLabel}</span>
+          <span className={`font-semibold ${actionColor}`}>{actionLabel}</span>
         </div>
         {step.ruleId && (
-          <span className="px-1.5 py-0.5 border border-hairline bg-canvas text-secondary font-bold">
+          <span className="px-2 py-0.5 rounded-full bg-violet-500/12 font-mono text-[10px] text-violet-600 dark:text-violet-300 font-semibold">
             {step.ruleId}
           </span>
         )}
       </div>
 
       {/* Explanation Text */}
-      <p className="font-sans text-xs text-secondary leading-snug">
-        {step.explanation[language]}
+      <p className="font-sans text-xs text-secondary leading-relaxed">
+        {step.explanation}
       </p>
 
       {/* Inline Working Memory Snapshot when this step is active */}
       {isSelected && (
-        <div className="mt-2.5 pt-2 border-t border-hairline space-y-1.5">
-          <div className="text-muted font-mono text-[10px] flex items-center justify-between">
-            <span>Known facts at this step ({step.workingFactsSnapshot.length})</span>
+        <div className="mt-3 pt-3 border-t border-hairline-subtle space-y-2">
+          <div className="text-muted text-[11px] font-medium">
+            Known facts at this step ({step.workingFactsSnapshot.length})
           </div>
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap gap-1.5">
             {step.workingFactsSnapshot.map((factId) => {
               const label =
-                facts.find((f) => f.id === factId)?.label[language] ?? factId;
+                facts.find((f) => f.id === factId)?.label ?? factId;
               const isMixed = strategy === 'mixed';
               const isForwardDeduced = step.forwardDeducedSnapshot.includes(factId);
               const isBackwardProven = step.backwardProvenSnapshot.includes(factId);
 
-              let badgeColor = 'border-hairline text-secondary';
+              let pillColor = 'bg-sky-500/10 text-sky-700 dark:text-sky-300';
               let phaseSuffix = '';
               if (isMixed && isForwardDeduced) {
-                badgeColor = 'border-sky-500/60 text-sky-500';
+                pillColor =
+                  'bg-sky-500/16 text-sky-700 dark:text-sky-300 ring-1 ring-sky-500/25';
                 phaseSuffix = ' · P1';
               } else if (isMixed && isBackwardProven) {
-                badgeColor = 'border-emerald-500/60 text-emerald-500';
+                pillColor = 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300';
                 phaseSuffix = ' · P2';
               } else if (isForwardDeduced || isBackwardProven) {
-                badgeColor = 'border-emerald-500/60 text-emerald-500';
+                pillColor = 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300';
               }
 
               return (
                 <span
                   key={factId}
-                  className={`px-1.5 py-0.5 border bg-canvas text-[10px] ${badgeColor}`}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-medium ${pillColor}`}
                 >
                   {label}
                   {phaseSuffix}

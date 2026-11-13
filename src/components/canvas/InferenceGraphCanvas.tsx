@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useCallback } from 'react';
+import React, { useMemo, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ReactFlow,
   ReactFlowProvider,
@@ -8,13 +8,13 @@ import {
   BackgroundVariant,
   useReactFlow,
   Node,
+  NodeChange,
 } from '@xyflow/react';
-import { FactDefinition, RuleDefinition, ReasoningStep, Language } from '@/lib/engine/types';
-import { DICTIONARY } from '@/lib/i18n';
+import { FactDefinition, RuleDefinition, ReasoningStep } from '@/lib/engine/types';
 import { buildGraphElements } from '@/lib/engine/graph-layout';
 import { FactNode } from './FactNode';
 import { RuleNode } from './RuleNode';
-import { ZoomIn, ZoomOut, Maximize2 } from 'lucide-react';
+import { ZoomIn, ZoomOut, Maximize2, RotateCcw } from 'lucide-react';
 
 export interface InferenceGraphCanvasProps {
   facts: FactDefinition[];
@@ -24,7 +24,6 @@ export interface InferenceGraphCanvasProps {
   currentStep: ReasoningStep | undefined;
   currentStepIndex: number;
   allSteps: ReasoningStep[];
-  language: Language;
   theme?: 'dark' | 'light';
   onToggleFact?: (factId: string) => void;
 }
@@ -42,14 +41,16 @@ function InnerGraphCanvas({
   currentStep,
   currentStepIndex,
   allSteps,
-  language,
   onToggleFact,
 }: InferenceGraphCanvasProps) {
   const { zoomIn, zoomOut, fitView } = useReactFlow();
-  const t = DICTIONARY[language].canvas;
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [nodePositions, setNodePositions] = useState<
+    Record<string, { x: number; y: number }>
+  >({});
 
   // Compute graph elements dynamically
-  const { nodes, edges } = useMemo(() => {
+  const rawGraph = useMemo(() => {
     return buildGraphElements({
       facts,
       rules,
@@ -58,7 +59,6 @@ function InnerGraphCanvas({
       currentStep,
       currentStepIndex,
       allSteps,
-      language,
     });
   }, [
     facts,
@@ -68,18 +68,73 @@ function InnerGraphCanvas({
     currentStep,
     currentStepIndex,
     allSteps,
-    language,
   ]);
 
+  // Preserve dragged node positions across step scrubbing and fact toggles
+  const nodes = useMemo(() => {
+    if (Object.keys(nodePositions).length === 0) return rawGraph.nodes;
+    return rawGraph.nodes.map((node) => {
+      const override = nodePositions[node.id];
+      return override ? { ...node, position: override } : node;
+    });
+  }, [rawGraph.nodes, nodePositions]);
+
+  const edges = rawGraph.edges;
+  const hasCustomPositions = Object.keys(nodePositions).length > 0;
+
+  const handleNodesChange = useCallback((changes: NodeChange[]) => {
+    setNodePositions((prev) => {
+      let next: Record<string, { x: number; y: number }> | null = null;
+      for (const change of changes) {
+        if (change.type === 'position' && change.position) {
+          if (!next) next = { ...prev };
+          next[change.id] = change.position;
+        }
+      }
+      return next ?? prev;
+    });
+  }, []);
+
+  const handleResetLayout = useCallback(() => {
+    setNodePositions({});
+    requestAnimationFrame(() => {
+      fitView({ padding: 0.05, duration: 280 });
+    });
+  }, [fitView]);
+
   const handleFitView = useCallback(() => {
-    fitView({ padding: 0.15, duration: 300 });
+    fitView({ padding: 0.05, duration: 280 });
+  }, [fitView]);
+
+  // Refit view cleanly when sidebars toggle or topology size changes
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fitView({ padding: 0.05, duration: 220 });
+    }, 60);
+    return () => clearTimeout(timer);
+  }, [facts.length, rules.length, fitView]);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let rafId: number | null = null;
+    const observer = new ResizeObserver(() => {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        fitView({ padding: 0.05, duration: 200 });
+      });
+    });
+    observer.observe(el);
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      observer.disconnect();
+    };
   }, [fitView]);
 
   const handleNodeClick = useCallback(
     (_: React.MouseEvent, node: Node) => {
       if (!onToggleFact || node.type !== 'factNode') return;
       const data = node.data as { fact?: FactDefinition; hasTargetHandle?: boolean };
-      // Allow clicking any base/input fact node directly on the graph to toggle it
       if (data.fact && !data.hasTargetHandle) {
         onToggleFact(data.fact.id);
       }
@@ -88,81 +143,105 @@ function InnerGraphCanvas({
   );
 
   return (
-    <div className="relative w-full h-full min-h-0 flex-1 overflow-hidden select-none bg-canvas">
+    <div
+      ref={containerRef}
+      className="relative w-full h-full min-h-0 flex-1 overflow-hidden select-none bg-canvas"
+    >
       <ReactFlow
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
+        nodesDraggable={true}
+        onNodesChange={handleNodesChange}
         onNodeClick={handleNodeClick}
         fitView
+        fitViewOptions={{ padding: 0.05 }}
         minZoom={0.2}
         maxZoom={1.8}
         defaultEdgeOptions={{
-          type: 'smoothstep',
+          type: 'default',
         }}
         proOptions={{ hideAttribution: true }}
       >
         <Background
           variant={BackgroundVariant.Dots}
-          gap={24}
+          gap={28}
           size={1}
-          color="var(--border-hairline)"
+          color="var(--border-strong)"
         />
       </ReactFlow>
 
-      {/* Zoom & Fit Controls */}
-      <div className="absolute top-3 right-3 z-10 flex items-center border border-hairline bg-canvas divide-x divide-hairline">
-        <button
-          type="button"
-          onClick={() => zoomIn({ duration: 200 })}
-          title={t.zoomIn}
-          aria-label={t.zoomIn}
-          className="p-1.5 text-muted hover:text-primary transition-colors"
-        >
-          <ZoomIn className="w-3.5 h-3.5" />
-        </button>
-        <button
-          type="button"
-          onClick={() => zoomOut({ duration: 200 })}
-          title={t.zoomOut}
-          aria-label={t.zoomOut}
-          className="p-1.5 text-muted hover:text-primary transition-colors"
-        >
-          <ZoomOut className="w-3.5 h-3.5" />
-        </button>
-        <button
-          type="button"
-          onClick={handleFitView}
-          title={t.fitView}
-          aria-label={t.fitView}
-          className="p-1.5 text-muted hover:text-primary transition-colors"
-        >
-          <Maximize2 className="w-3.5 h-3.5" />
-        </button>
+      {/* Floating Pill Zoom & Fit Controls */}
+      <div className="absolute top-4 right-4 z-10 flex items-center gap-2">
+        {hasCustomPositions && (
+          <button
+            type="button"
+            onClick={handleResetLayout}
+            title="Reset node positions"
+            aria-label="Reset node positions"
+            className="h-10 px-3.5 rounded-full bg-elevated/90 backdrop-blur-md shadow-md flex items-center gap-1.5 text-xs font-medium text-secondary hover:text-primary hover:bg-surface-hover transition-colors"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Reset layout</span>
+          </button>
+        )}
+        <div className="flex items-center rounded-full bg-elevated/90 backdrop-blur-md shadow-md p-1 gap-0.5">
+          <button
+            type="button"
+            onClick={() => zoomIn({ duration: 200 })}
+            title="Zoom in"
+            aria-label="Zoom in"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-muted hover:text-primary hover:bg-surface-hover transition-colors"
+          >
+            <ZoomIn className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => zoomOut({ duration: 200 })}
+            title="Zoom out"
+            aria-label="Zoom out"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-muted hover:text-primary hover:bg-surface-hover transition-colors"
+          >
+            <ZoomOut className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={handleFitView}
+            title="Fit view"
+            aria-label="Fit view"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-muted hover:text-primary hover:bg-surface-hover transition-colors"
+          >
+            <Maximize2 className="w-3.5 h-3.5" />
+          </button>
+        </div>
       </div>
 
-      {/* Compact Single-Row Legend Bar */}
-      <div className="absolute bottom-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 border border-hairline bg-canvas/95 text-[11px] pointer-events-auto">
-        <div className="flex flex-wrap items-center gap-4">
-          <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 bg-emerald-500 inline-block" />
-            <span className="text-secondary">Active / Proven</span>
+      {/* Floating Borderless Legend */}
+      <div className="absolute bottom-4 left-5 right-5 z-10 flex flex-wrap items-center justify-between gap-3 pointer-events-none">
+        <div className="flex flex-wrap items-center gap-4 rounded-full bg-elevated/90 backdrop-blur-md shadow-md px-4 py-2 text-xs pointer-events-auto">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-sky-500 inline-block" />
+            <span className="text-secondary">Fact / Phase 1</span>
           </div>
-          <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 bg-sky-500 inline-block" />
-            <span className="text-secondary">Phase 1 (Forward)</span>
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-violet-500 inline-block" />
+            <span className="text-secondary">Rule Fired</span>
           </div>
-          <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 bg-amber-500 inline-block" />
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
+            <span className="text-secondary">Proven</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-amber-500 inline-block" />
             <span className="text-secondary">Checking</span>
           </div>
-          <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 bg-red-500 inline-block" />
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-red-500 inline-block" />
             <span className="text-secondary">Missing / Blocked</span>
           </div>
         </div>
-        <span className="text-[10px] text-muted hidden sm:inline">
-          Click any left-column input node to toggle it
+        <span className="text-[11px] text-muted hidden sm:inline px-2">
+          Drag nodes to arrange · Click input nodes to toggle
         </span>
       </div>
     </div>
