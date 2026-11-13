@@ -2,7 +2,6 @@
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
-  Language,
   InferenceStrategy,
   FactDefinition,
   RuleDefinition,
@@ -17,7 +16,7 @@ import {
   resolveMutualExclusions,
 } from '@/lib/engine/knowledge-base';
 import { executeInference } from '@/lib/engine/inference-engine';
-import { DICTIONARY } from '@/lib/i18n';
+import { deriveOperationalVerdict } from '@/lib/engine/decision-summary';
 import { TopControlHeader } from '@/components/layout/TopControlHeader';
 import { TelemetrySidebar } from '@/components/sidebar/TelemetrySidebar';
 import { RuleBuilderModal } from '@/components/sidebar/RuleBuilderModal';
@@ -37,7 +36,6 @@ export default function Home() {
   // --------------------------------------------------------------------------
   // Core State
   // --------------------------------------------------------------------------
-  const language: Language = 'en';
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [strategy, setStrategy] = useState<InferenceStrategy>('mixed');
   const [targetGoalId, setTargetGoalId] = useState<string>(DEFAULT_TARGET_GOAL_ID);
@@ -58,8 +56,6 @@ export default function Home() {
   const [currentStepIndex, setCurrentStepIndex] = useState<number>(0);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const playTimerRef = useRef<NodeJS.Timeout | null>(null);
-
-  const t = DICTIONARY[language];
 
   // --------------------------------------------------------------------------
   // Theme Toggle Effect
@@ -141,6 +137,28 @@ export default function Home() {
 
   const isEvaluating =
     totalSteps > 1 && currentStepIndex < totalSteps - 1 && !isGoalProvenAtStep;
+
+  const operationalVerdict = useMemo(
+    () =>
+      deriveOperationalVerdict({
+        targetGoalId,
+        facts,
+        strategy,
+        isGoalProven: isGoalProvenAtStep,
+        isEvaluating,
+        workingFactIds: currentStep?.workingFactsSnapshot ?? activeFactIds,
+        currentStep,
+      }),
+    [
+      targetGoalId,
+      facts,
+      strategy,
+      isGoalProvenAtStep,
+      isEvaluating,
+      currentStep,
+      activeFactIds,
+    ]
+  );
 
   // Available goal facts
   const availableGoals = useMemo(() => {
@@ -256,7 +274,6 @@ export default function Home() {
       {/* 1. Top Architectural Control Header                           */}
       {/* ------------------------------------------------------------- */}
       <TopControlHeader
-        language={language}
         theme={theme}
         onThemeToggle={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
         strategy={strategy}
@@ -278,18 +295,17 @@ export default function Home() {
       />
 
       {/* ------------------------------------------------------------- */}
-      {/* 2. Main 3-Column Spatial Grid                                 */}
+      {/* 2. Main 3-Pane Breathable Workspace                           */}
       {/* ------------------------------------------------------------- */}
-      <main className="flex-1 grid grid-cols-12 min-h-0 overflow-hidden">
-        {/* Left Telemetry Column (3 cols) */}
+      <main className="flex-1 flex min-h-0 overflow-hidden">
+        {/* Left Telemetry Column */}
         <div
           id="telemetry-sidebar"
           className={`${
-            isTelemetrySidebarOpen ? 'col-span-3' : 'hidden'
+            isTelemetrySidebarOpen ? 'w-[280px] xl:w-[300px] shrink-0' : 'hidden'
           } border-r border-hairline min-h-0 overflow-hidden`}
         >
           <TelemetrySidebar
-            language={language}
             strategy={strategy}
             activePresetId={activePresetId}
             onSelectPreset={handleSelectPreset}
@@ -303,19 +319,11 @@ export default function Home() {
           />
         </div>
 
-        {/* Center Visual Reasoning Canvas (6 cols) */}
-        <section
-          className={`${
-            isTelemetrySidebarOpen && isInspectorOpen
-              ? 'col-span-6'
-              : isTelemetrySidebarOpen || isInspectorOpen
-              ? 'col-span-9'
-              : 'col-span-12'
-          } flex flex-col min-h-0 relative border-r border-hairline bg-canvas`}
-        >
-          {/* Unified Header + Step Status Bar */}
-          <div className="h-10 border-b border-hairline flex items-center justify-between px-4 gap-4 shrink-0 bg-canvas">
-            {/* View Switcher (Graph vs Goal Tree) */}
+        {/* Center Visual Reasoning Canvas */}
+        <section className="flex-1 flex flex-col min-w-0 min-h-0 relative bg-canvas">
+          {/* Unified Spacious Canvas Header + Operational Verdict */}
+          <div className="border-b border-hairline px-5 py-3 flex items-center justify-between gap-4 shrink-0 bg-canvas">
+            {/* Left: Sidebar Toggle + Pill View Switcher */}
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
@@ -324,22 +332,22 @@ export default function Home() {
                 aria-label={isTelemetrySidebarOpen ? 'Collapse input sidebar' : 'Expand input sidebar'}
                 aria-expanded={isTelemetrySidebarOpen}
                 aria-controls="telemetry-sidebar"
-                className="w-7 h-7 flex items-center justify-center border border-hairline text-muted hover:text-primary transition-colors"
+                className="w-8 h-8 rounded-full flex items-center justify-center text-muted hover:text-primary hover:bg-surface transition-colors"
               >
                 {isTelemetrySidebarOpen ? (
-                  <PanelLeftClose className="w-3.5 h-3.5" />
+                  <PanelLeftClose className="w-4 h-4" />
                 ) : (
-                  <PanelLeftOpen className="w-3.5 h-3.5" />
+                  <PanelLeftOpen className="w-4 h-4" />
                 )}
               </button>
-              <div className="flex items-center bg-surface border border-hairline p-0.5 shrink-0">
+              <div className="flex items-center bg-surface rounded-full p-1 gap-0.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => setCanvasTab('graph')}
-                  className={`flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-medium transition-colors ${
+                  className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition-all whitespace-nowrap ${
                     canvasTab === 'graph'
-                      ? 'bg-canvas text-primary border border-hairline font-semibold'
-                      : 'text-muted hover:text-primary border border-transparent'
+                      ? 'bg-elevated text-primary shadow-sm font-semibold'
+                      : 'text-muted hover:text-primary'
                   }`}
                 >
                   <Network className="w-3.5 h-3.5" />
@@ -348,10 +356,10 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={() => setCanvasTab('tree')}
-                  className={`flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-medium transition-colors ${
+                  className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition-all whitespace-nowrap ${
                     canvasTab === 'tree'
-                      ? 'bg-canvas text-primary border border-hairline font-semibold'
-                      : 'text-muted hover:text-primary border border-transparent'
+                      ? 'bg-elevated text-primary shadow-sm font-semibold'
+                      : 'text-muted hover:text-primary'
                   }`}
                 >
                   <FolderTree className="w-3.5 h-3.5" />
@@ -360,42 +368,59 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Current Step Summary */}
-            <div className="flex flex-1 items-center gap-2 min-w-0 text-xs">
-              <span
-                className={`w-2 h-2 shrink-0 ${
-                  currentStep?.phase === 'forward_immediate'
-                    ? 'bg-sky-500'
-                    : isGoalProvenAtStep
-                    ? 'bg-emerald-500'
-                    : currentStep?.action === 'subgoal_failed'
-                    ? 'bg-red-500'
-                    : 'bg-amber-500'
-                }`}
-              />
-              <span className="font-mono text-muted shrink-0">
-                {currentStep ? `Step ${currentStep.stepNumber}:` : ''}
-              </span>
-              <span className="text-secondary truncate">
-                {currentStep ? currentStep.explanation[language] : t.header.initializing}
-              </span>
+            {/* Center: Containerless Operational Verdict */}
+            <div className="min-w-0 flex-1 flex flex-col justify-center">
+              <div className="flex items-center gap-2 min-w-0">
+                <span
+                  className={`w-2 h-2 rounded-full shrink-0 ${
+                    operationalVerdict.tone === 'proven'
+                      ? 'bg-emerald-500'
+                      : operationalVerdict.tone === 'evaluating' ||
+                        operationalVerdict.tone === 'hold'
+                      ? 'bg-amber-500'
+                      : 'bg-red-500'
+                  }`}
+                />
+                <span className="text-[13px] font-semibold text-primary truncate">
+                  {operationalVerdict.headline}
+                </span>
+              </div>
+              <p className="text-xs text-secondary truncate pl-4 mt-0.5">
+                {currentStep && isEvaluating
+                  ? `Step ${currentStep.stepNumber} · ${currentStep.explanation}`
+                  : operationalVerdict.detail}
+              </p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setIsInspectorOpen((open) => !open)}
-              title={isInspectorOpen ? 'Collapse analysis sidebar' : 'Expand analysis sidebar'}
-              aria-label={isInspectorOpen ? 'Collapse analysis sidebar' : 'Expand analysis sidebar'}
-              aria-expanded={isInspectorOpen}
-              aria-controls="analytical-inspector"
-              className="w-7 h-7 shrink-0 flex items-center justify-center border border-hairline text-muted hover:text-primary transition-colors"
-            >
-              {isInspectorOpen ? (
-                <PanelRightClose className="w-3.5 h-3.5" />
-              ) : (
-                <PanelRightOpen className="w-3.5 h-3.5" />
+            {/* Right: Phase Hint + Inspector Toggle */}
+            <div className="flex items-center gap-2 shrink-0">
+              {operationalVerdict.activePhaseHint && (
+                <span
+                  className={`hidden 2xl:inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap ${
+                    currentStep?.phase === 'forward_immediate' || strategy === 'forward'
+                      ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
+                      : 'bg-violet-500/10 text-violet-600 dark:text-violet-400'
+                  }`}
+                >
+                  {operationalVerdict.activePhaseHint}
+                </span>
               )}
-            </button>
+              <button
+                type="button"
+                onClick={() => setIsInspectorOpen((open) => !open)}
+                title={isInspectorOpen ? 'Collapse analysis sidebar' : 'Expand analysis sidebar'}
+                aria-label={isInspectorOpen ? 'Collapse analysis sidebar' : 'Expand analysis sidebar'}
+                aria-expanded={isInspectorOpen}
+                aria-controls="analytical-inspector"
+                className="w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-muted hover:text-primary hover:bg-surface transition-colors"
+              >
+                {isInspectorOpen ? (
+                  <PanelRightClose className="w-4 h-4" />
+                ) : (
+                  <PanelRightOpen className="w-4 h-4" />
+                )}
+              </button>
+            </div>
           </div>
 
           {/* Interactive Workspace Body: Graph or Tree Canvas */}
@@ -409,7 +434,6 @@ export default function Home() {
                 currentStep={currentStep}
                 currentStepIndex={currentStepIndex}
                 allSteps={result.steps}
-                language={language}
                 theme={theme}
                 onToggleFact={handleToggleFact}
               />
@@ -422,22 +446,20 @@ export default function Home() {
                 rules={rules}
                 targetGoalId={targetGoalId}
                 currentStep={currentStep}
-                language={language}
                 strategy={strategy}
               />
             )}
           </div>
         </section>
 
-        {/* Right Analytical Inspector (3 cols) */}
+        {/* Right Analytical Inspector */}
         <div
           id="analytical-inspector"
           className={`${
-            isInspectorOpen ? 'col-span-3' : 'hidden'
-          } min-h-0 overflow-hidden`}
+            isInspectorOpen ? 'w-[320px] xl:w-[360px] shrink-0' : 'hidden'
+          } border-l border-hairline min-h-0 overflow-hidden`}
         >
           <AnalyticalInspector
-            language={language}
             strategy={strategy}
             targetGoalId={targetGoalId}
             facts={facts}
@@ -460,7 +482,6 @@ export default function Home() {
       <RuleBuilderModal
         isOpen={isRuleBuilderOpen}
         onClose={() => setIsRuleBuilderOpen(false)}
-        language={language}
         facts={facts}
         rules={rules}
         onAddRule={handleAddRule}

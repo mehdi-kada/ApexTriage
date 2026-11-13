@@ -2,7 +2,6 @@
 
 import React from 'react';
 import {
-  Language,
   FactDefinition,
   ScenarioPreset,
   ReasoningStep,
@@ -10,10 +9,8 @@ import {
   InferenceStrategy,
 } from '@/lib/engine/types';
 import { SCENARIO_PRESETS, getFactById } from '@/lib/engine/knowledge-base';
-import { DICTIONARY } from '@/lib/i18n';
 
 export interface TelemetrySidebarProps {
-  language: Language;
   strategy?: InferenceStrategy;
   activePresetId: string | null;
   onSelectPreset: (preset: ScenarioPreset) => void;
@@ -27,7 +24,6 @@ export interface TelemetrySidebarProps {
 }
 
 export const TelemetrySidebar: React.FC<TelemetrySidebarProps> = ({
-  language,
   strategy,
   activePresetId,
   onSelectPreset,
@@ -39,8 +35,6 @@ export const TelemetrySidebar: React.FC<TelemetrySidebarProps> = ({
   currentStep,
   initialFactIds,
 }) => {
-  const t = DICTIONARY[language];
-
   // Determine current active working memory based on current scrubber step
   const currentWorkingMemory = currentStep
     ? currentStep.workingFactsSnapshot
@@ -81,7 +75,6 @@ export const TelemetrySidebar: React.FC<TelemetrySidebarProps> = ({
   // Helper to find which rule derived a fact
   const getDeductionSource = (factId: string) => {
     const isPhase1 = isMixedMode && forwardDeducedAtStep.includes(factId);
-    // Find rule with conclusion = factId
     const rule = rules.find((r) => r.conclusion === factId);
     const ruleId = rule ? rule.id : 'R?';
     return {
@@ -91,28 +84,59 @@ export const TelemetrySidebar: React.FC<TelemetrySidebarProps> = ({
     };
   };
 
-  // Input facts (observations, context, resources) excluding the 2 pressure mutex facts
-  const toggleableFacts = [
-    ...observationFacts,
-    ...contextAndResourceFacts,
-  ];
-
   const activePreset = SCENARIO_PRESETS.find((p) => p.id === activePresetId);
 
+  const renderFactToggle = (fact: FactDefinition) => {
+    const isActive = activeFactIds.includes(fact.id);
+    return (
+      <button
+        key={fact.id}
+        type="button"
+        role="switch"
+        aria-checked={isActive}
+        onClick={() => onToggleFact(fact.id)}
+        className="w-full py-2 px-2.5 -mx-2.5 rounded-xl flex items-center justify-between gap-3 text-left group hover:bg-surface/60 transition-colors"
+        style={{ width: 'calc(100% + 1.25rem)' }}
+      >
+        <span
+          className={`text-[13px] truncate transition-colors ${
+            isActive
+              ? 'text-primary font-medium'
+              : 'text-muted group-hover:text-secondary'
+          }`}
+        >
+          {fact.label}
+        </span>
+
+        {/* Modern pill toggle switch (Sky = Active Knowledge / Fact) */}
+        <span
+          aria-hidden="true"
+          className={`w-9 h-5 rounded-full p-0.5 shrink-0 transition-colors flex items-center ${
+            isActive
+              ? 'bg-sky-500 justify-end'
+              : 'bg-surface-hover justify-start'
+          }`}
+        >
+          <span className="w-4 h-4 rounded-full bg-white shadow-sm block transition-transform" />
+        </span>
+      </button>
+    );
+  };
+
   return (
-    <aside className="h-full flex flex-col overflow-y-auto select-none bg-canvas divide-y divide-hairline">
+    <aside className="h-full flex flex-col overflow-y-auto select-none bg-canvas px-5 py-5 space-y-5">
       {/* ------------------------------------------------------------- */}
       {/* Zone 1: Scenario Presets                                      */}
       {/* ------------------------------------------------------------- */}
-      <section className="p-4 space-y-2.5">
-        <div className="flex items-center justify-between">
+      <section className="space-y-2.5">
+        <div className="flex items-center justify-between px-1">
           <span className="section-header">Scenarios</span>
-          <span className="font-mono text-[10px] text-muted">
+          <span className="text-[11px] text-muted tabular-nums">
             {SCENARIO_PRESETS.length} presets
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-1">
+        <div className="space-y-1">
           {SCENARIO_PRESETS.map((preset) => {
             const isActive = activePresetId === preset.id;
             return (
@@ -120,14 +144,21 @@ export const TelemetrySidebar: React.FC<TelemetrySidebarProps> = ({
                 key={preset.id}
                 type="button"
                 onClick={() => onSelectPreset(preset)}
-                className={`w-full text-left px-3 py-2 transition-colors border-l-2 flex items-center justify-between gap-2 ${
+                className={`w-full text-left px-3 py-2 rounded-xl transition-colors flex items-start justify-between gap-2.5 ${
                   isActive
-                    ? 'border-emerald-500 bg-surface text-primary font-medium'
-                    : 'border-transparent hover:border-hairline hover:bg-surface/60 text-secondary'
+                    ? 'bg-surface text-primary font-medium'
+                    : 'text-secondary hover:bg-surface/50 hover:text-primary'
                 }`}
               >
-                <span className="text-xs truncate">{preset.name[language]}</span>
-                <span className="font-mono text-[10px] text-muted shrink-0">
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full shrink-0 mt-1.5 transition-colors ${
+                      isActive ? 'bg-emerald-500' : 'bg-transparent'
+                    }`}
+                  />
+                  <span className="text-[13px] leading-snug">{preset.name}</span>
+                </div>
+                <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-violet-500/10 text-violet-600 dark:text-violet-400 shrink-0">
                   {preset.targetGoalId === 'priority_intervention' ? 'R3' : 'R5'}
                 </span>
               </button>
@@ -136,31 +167,34 @@ export const TelemetrySidebar: React.FC<TelemetrySidebarProps> = ({
         </div>
 
         {activePreset && (
-          <p className="text-[11px] text-muted leading-relaxed pt-1">
-            {activePreset.description[language]}
+          <p className="text-xs text-muted leading-relaxed px-1 pt-0.5">
+            {activePreset.description}
           </p>
         )}
       </section>
 
       {/* ------------------------------------------------------------- */}
-      {/* Zone 2: Input Facts (Click to Toggle)                         */}
+      {/* Zone 2: Input Facts (Clean Toggle Rows)                       */}
       {/* ------------------------------------------------------------- */}
-      <section className="p-4 space-y-4">
-        <div className="flex items-center justify-between">
-          <span className="section-header">Input Facts</span>
-          <span className="font-mono text-[11px] text-emerald-500 tabular-nums font-medium">
+      <section className="space-y-4 pt-5 border-t border-hairline-subtle">
+        <div className="flex items-center justify-between px-1">
+          <div className="flex items-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-sky-500 shrink-0" />
+            <span className="section-header">Input Facts</span>
+          </div>
+          <span className="text-xs text-sky-600 dark:text-sky-400 tabular-nums font-medium">
             {activeFactIds.length} active
           </span>
         </div>
 
         {/* Pressure 3-Way Switch (Normal / Low / Off) */}
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-xs">
+        <div className="space-y-2">
+          <div className="flex items-center justify-between px-1 text-xs">
             <span className="text-secondary font-medium">Hydraulic pressure</span>
-            <span className="font-mono text-[10px] text-muted">1 of 2 max</span>
+            <span className="text-[11px] text-muted">mutually exclusive</span>
           </div>
 
-          <div className="grid grid-cols-3 border border-hairline bg-surface p-0.5 gap-0.5">
+          <div className="grid grid-cols-3 rounded-full bg-surface p-1 gap-1">
             {(
               [
                 { id: 'normal', label: 'Normal', dot: 'bg-emerald-500' },
@@ -174,15 +208,15 @@ export const TelemetrySidebar: React.FC<TelemetrySidebarProps> = ({
                   key={opt.id}
                   type="button"
                   onClick={() => onSetPressureState(opt.id)}
-                  className={`py-1.5 px-2 text-xs font-medium transition-colors flex items-center justify-center gap-1.5 ${
+                  className={`py-1.5 px-2 rounded-full text-xs font-medium transition-all flex items-center justify-center gap-1.5 ${
                     selected
-                      ? 'bg-canvas text-primary border border-hairline font-semibold'
-                      : 'text-muted hover:text-primary border border-transparent'
+                      ? 'bg-elevated text-primary shadow-sm font-semibold'
+                      : 'text-muted hover:text-primary'
                   }`}
                 >
                   <span
-                    className={`w-1.5 h-1.5 inline-block ${
-                      selected ? opt.dot : 'bg-zinc-600'
+                    className={`w-1.5 h-1.5 rounded-full inline-block ${
+                      selected ? opt.dot : 'bg-zinc-500/40'
                     }`}
                   />
                   <span>{opt.label}</span>
@@ -192,86 +226,71 @@ export const TelemetrySidebar: React.FC<TelemetrySidebarProps> = ({
           </div>
         </div>
 
-        {/* Toggleable Observation & Context Facts */}
-        <div className="divide-y divide-hairline border-t border-b border-hairline">
-          {toggleableFacts.map((fact) => {
-            const isActive = activeFactIds.includes(fact.id);
-            return (
-              <button
-                key={fact.id}
-                type="button"
-                onClick={() => onToggleFact(fact.id)}
-                className="w-full py-2.5 flex items-center justify-between gap-3 text-left group hover:bg-surface/50 px-1 transition-colors"
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span
-                    className={`w-2 h-2 shrink-0 ${
-                      isActive ? 'bg-emerald-500' : 'bg-zinc-600 opacity-40'
-                    }`}
-                  />
-                  <span
-                    className={`text-xs truncate transition-colors ${
-                      isActive
-                        ? 'text-primary font-medium'
-                        : 'text-muted group-hover:text-secondary'
-                    }`}
-                  >
-                    {fact.label[language]}
-                  </span>
-                </div>
-
-                <span
-                  className={`font-mono text-[10px] px-2 py-0.5 border shrink-0 transition-colors ${
-                    isActive
-                      ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-500 font-semibold'
-                      : 'border-hairline text-muted'
-                  }`}
-                >
-                  {isActive ? 'ON' : 'OFF'}
-                </span>
-              </button>
-            );
-          })}
+        {/* Toggleable Observation & Context Facts (No enclosing border box) */}
+        <div className="space-y-1">
+          {observationFacts.map(renderFactToggle)}
+          {contextAndResourceFacts.length > 0 && (
+            <div className="pt-1.5 mt-1.5 border-t border-hairline-subtle space-y-1">
+              {contextAndResourceFacts.map(renderFactToggle)}
+            </div>
+          )}
         </div>
       </section>
 
       {/* ------------------------------------------------------------- */}
-      {/* Zone 3: Derived Facts & Rule Checklist                        */}
+      {/* Zone 3: Derived Facts (Containerless Inline List)             */}
       {/* ------------------------------------------------------------- */}
-      <section className="p-4 space-y-4">
-        <div className="flex items-center justify-between">
-          <span className="section-header">Derived Facts</span>
-          <span className="font-mono text-[11px] text-muted tabular-nums">
+      <section className="space-y-3 pt-5 border-t border-hairline-subtle">
+        <div className="flex items-center justify-between px-1">
+          <div className="flex items-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-sky-500 shrink-0" />
+            <span className="section-header">Derived Facts</span>
+          </div>
+          <span
+            className={`text-xs tabular-nums ${
+              derivedFactsInWM.length > 0
+                ? 'text-sky-600 dark:text-sky-400 font-medium'
+                : 'text-muted'
+            }`}
+          >
             {derivedFactsInWM.length} deduced
           </span>
         </div>
 
         {derivedFactsInWM.length === 0 ? (
-          <div className="text-xs text-muted py-1">
+          <div className="text-xs text-muted px-1 py-1">
             {currentStep && currentStep.stepNumber > 0
-              ? t.sidebar.noNewDeductions
-              : t.sidebar.awaitingEngine}
+              ? 'No new deduction at this step.'
+              : 'Waiting for the engine to start...'}
           </div>
         ) : (
-          <div className="space-y-1.5">
+          <div className="space-y-2 px-1">
             {derivedFactsInWM.map((factId) => {
               const factDef = getFactById(factId, facts);
               const deduction = getDeductionSource(factId);
               const isP1 = deduction.isPhase1;
+              const isGoalFact = factDef?.category === 'goal';
 
               return (
                 <div
                   key={factId}
-                  className={`flex items-center justify-between py-1.5 px-2.5 border-l-2 bg-surface/50 text-xs ${
-                    isP1 ? 'border-sky-500' : 'border-emerald-500'
-                  }`}
+                  className="flex items-center justify-between py-1 text-[13px] gap-3"
                 >
-                  <span className="font-medium text-primary truncate">
-                    {factDef?.label[language] ?? factId}
-                  </span>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                        isGoalFact ? 'bg-emerald-500' : 'bg-sky-500'
+                      }`}
+                    />
+                    <span className="font-medium text-primary truncate">
+                      {factDef?.label ?? factId}
+                    </span>
+                  </div>
                   <span
-                    className={`font-mono text-[10px] shrink-0 ml-2 font-semibold ${
-                      isP1 ? 'text-sky-400' : 'text-emerald-400'
+                    className={`font-mono text-[11px] px-2 py-0.5 rounded-full shrink-0 font-medium ${
+                      isP1
+                        ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
+                        : 'bg-violet-500/10 text-violet-600 dark:text-violet-400'
                     }`}
                   >
                     via {deduction.ruleId}
@@ -282,68 +301,81 @@ export const TelemetrySidebar: React.FC<TelemetrySidebarProps> = ({
             })}
           </div>
         )}
+      </section>
 
-        {/* Compact Live Rule Reference (R1-R5) */}
-        <div className="pt-2 space-y-2">
-          <div className="section-header">Rules Overview</div>
-          <div className="divide-y divide-hairline border-t border-b border-hairline">
-            {rules.map((rule) => {
-              const conclusionFact = getFactById(rule.conclusion, facts);
-              const isConclusionInWM = currentWorkingMemory.includes(rule.conclusion);
-              const allPremisesMet = rule.premises.every((p) =>
-                currentWorkingMemory.includes(p)
-              );
-
-              return (
-                <div key={rule.id} className="py-2 space-y-1 text-xs">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span
-                        className={`font-mono text-[11px] font-bold px-1.5 py-0.5 border ${
-                          isConclusionInWM
-                            ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-500'
-                            : allPremisesMet
-                            ? 'border-amber-500/50 bg-amber-500/10 text-amber-500'
-                            : 'border-hairline text-muted'
-                        }`}
-                      >
-                        {rule.id}
-                      </span>
-                      <span className="text-muted font-mono text-[10px]">→</span>
-                      <span
-                        className={`font-medium truncate ${
-                          isConclusionInWM ? 'text-primary' : 'text-secondary'
-                        }`}
-                      >
-                        {conclusionFact?.label[language] ?? rule.conclusion}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Premises checklist */}
-                  <div className="flex flex-wrap gap-x-3 gap-y-1 pl-1">
-                    {rule.premises.map((pId) => {
-                      const pFact = getFactById(pId, facts);
-                      const isMet = currentWorkingMemory.includes(pId);
-                      return (
-                        <span
-                          key={pId}
-                          className={`text-[11px] flex items-center gap-1 ${
-                            isMet ? 'text-emerald-500' : 'text-muted'
-                          }`}
-                        >
-                          <span className="font-mono text-[10px]">
-                            {isMet ? '✓' : '·'}
-                          </span>
-                          <span>{pFact?.label[language] ?? pId}</span>
-                        </span>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}
+      {/* ------------------------------------------------------------- */}
+      {/* Zone 4: Rules Overview (Open Typographic List)                */}
+      {/* ------------------------------------------------------------- */}
+      <section className="space-y-3.5 pt-5 border-t border-hairline-subtle">
+        <div className="flex items-center justify-between px-1">
+          <div className="flex items-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-violet-500 shrink-0" />
+            <span className="section-header">Rules Overview</span>
           </div>
+          <span className="text-[11px] text-violet-600/80 dark:text-violet-400/80 tabular-nums font-medium">
+            {rules.length} rules
+          </span>
+        </div>
+        <div className="space-y-4 px-1">
+          {rules.map((rule) => {
+            const conclusionFact = getFactById(rule.conclusion, facts);
+            const isConclusionInWM = currentWorkingMemory.includes(rule.conclusion);
+            const allPremisesMet = rule.premises.every((p) =>
+              currentWorkingMemory.includes(p)
+            );
+            const isGoalConclusion = conclusionFact?.category === 'goal';
+
+            return (
+              <div key={rule.id} className="space-y-1.5 text-xs">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span
+                    className={`font-mono text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
+                      isConclusionInWM
+                        ? 'bg-violet-500/14 text-violet-600 dark:text-violet-300'
+                        : allPremisesMet
+                        ? 'bg-amber-500/14 text-amber-600 dark:text-amber-400'
+                        : 'bg-violet-500/[0.06] text-violet-600/70 dark:text-violet-400/70'
+                    }`}
+                  >
+                    {rule.id}
+                  </span>
+                  <span className="text-muted text-xs">→</span>
+                  <span
+                    className={`text-[13px] font-medium truncate ${
+                      isConclusionInWM
+                        ? isGoalConclusion
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-primary'
+                        : 'text-secondary'
+                    }`}
+                  >
+                    {conclusionFact?.label ?? rule.conclusion}
+                  </span>
+                </div>
+
+                {/* Premises checklist */}
+                <div className="flex flex-wrap gap-x-3 gap-y-1 pl-1">
+                  {rule.premises.map((pId) => {
+                    const pFact = getFactById(pId, facts);
+                    const isMet = currentWorkingMemory.includes(pId);
+                    return (
+                      <span
+                        key={pId}
+                        className={`text-[11px] flex items-center gap-1 ${
+                          isMet ? 'text-sky-600 dark:text-sky-400' : 'text-muted'
+                        }`}
+                      >
+                        <span className="text-[10px]">
+                          {isMet ? '✓' : '·'}
+                        </span>
+                        <span>{pFact?.label ?? pId}</span>
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
         </div>
       </section>
     </aside>

@@ -2,15 +2,24 @@
 @import "@xyflow/react/dist/style.css";
 
 :root {
-  --bg-canvas: #0e1320;
-  --bg-surface: #151b2b;
-  --bg-surface-hover: #1c2438;
-  --border-hairline: #28314a;
-  --border-hairline-subtle: #1b2236;
-  --text-primary: #e8ecf5;
-  --text-secondary: #aab3c8;
-  --text-muted: #8591ab;
-  --accent-emerald: #10b981;
+  --bg-canvas: #101114;
+  --bg-surface: #17181c;
+  --bg-surface-hover: #202228;
+  --bg-elevated: #25272f;
+  --border-hairline: rgba(255, 255, 255, 0.07);
+  --border-hairline-subtle: rgba(255, 255, 255, 0.045);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --text-primary: #f4f4f6;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+  --accent-primary: #6366f1;
+  --accent-primary-soft: rgba(99, 102, 241, 0.14);
+  --accent-fact: #0ea5e9;
+  --accent-fact-soft: rgba(14, 165, 233, 0.14);
+  --accent-rule: #8b5cf6;
+  --accent-rule-soft: rgba(139, 92, 246, 0.14);
+  --accent-proven: #10b981;
+  --accent-proven-soft: rgba(16, 185, 129, 0.14);
   --accent-cyan: #0ea5e9;
   --accent-amber: #f59e0b;
   --accent-crimson: #ef4444;
@@ -19,14 +28,23 @@
 html.light,
 [data-theme="light"] {
   --bg-canvas: #fafafa;
-  --bg-surface: #f4f4f5;
-  --bg-surface-hover: #e4e4e7;
-  --border-hairline: #e4e4e7;
-  --border-hairline-subtle: #f0f0f2;
-  --text-primary: #09090b;
-  --text-secondary: #3f3f46;
-  --text-muted: #71717a;
-  --accent-emerald: #059669;
+  --bg-surface: #f1f2f5;
+  --bg-surface-hover: #e6e8ee;
+  --bg-elevated: #ffffff;
+  --border-hairline: rgba(17, 24, 39, 0.08);
+  --border-hairline-subtle: rgba(17, 24, 39, 0.045);
+  --border-strong: rgba(17, 24, 39, 0.14);
+  --text-primary: #111827;
+  --text-secondary: #4b5563;
+  --text-muted: #6b7280;
+  --accent-primary: #4f46e5;
+  --accent-primary-soft: rgba(79, 70, 229, 0.1);
+  --accent-fact: #0284c7;
+  --accent-fact-soft: rgba(2, 132, 199, 0.1);
+  --accent-rule: #7c3aed;
+  --accent-rule-soft: rgba(124, 58, 237, 0.1);
+  --accent-proven: #059669;
+  --accent-proven-soft: rgba(5, 150, 105, 0.1);
   --accent-cyan: #0284c7;
   --accent-amber: #d97706;
   --accent-crimson: #dc2626;
@@ -36,11 +54,14 @@ html.light,
   --color-canvas: var(--bg-canvas);
   --color-surface: var(--bg-surface);
   --color-surface-hover: var(--bg-surface-hover);
+  --color-elevated: var(--bg-elevated);
   --color-hairline: var(--border-hairline);
   --color-hairline-subtle: var(--border-hairline-subtle);
+  --color-border-strong: var(--border-strong);
   --color-primary: var(--text-primary);
   --color-secondary: var(--text-secondary);
   --color-muted: var(--text-muted);
+  --color-accent: var(--accent-primary);
 }
 
 /* The next/font variables are set on <body>, so these must be inlined to resolve where the utilities are used. */
@@ -58,15 +79,10 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Zero-Glow Rule: Explicit reset of shadows for architectural space-based aesthetic */
-*, *::before, *::after {
-  box-shadow: none !important;
-}
-
-/* Custom Scrollbars: Hairline, flat, matte */
+/* Custom Scrollbars: Soft, minimal, rounded */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -74,30 +90,30 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--border-hairline);
-  border-radius: 0px;
+  background: var(--border-strong);
+  border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--text-muted);
 }
 
-/* Monospace Tabular Figures for rule indices, metrics, and timestamps */
+/* Tabular figures for metrics and step counters */
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Swiss Typographic Section Headers */
+/* Clean Typographic Section Headers */
 .section-header {
   font-size: 11px;
   line-height: 1rem;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--text-muted);
 }
 
-/* Structural Hairline Utilities */
+/* Subtle Structural Dividers */
 .hairline-b {
   border-bottom: 1px solid var(--border-hairline);
 }
@@ -124,20 +140,20 @@ body {
 }
 
 .react-flow__node {
-  box-shadow: none !important;
-  border-radius: 2px !important;
+  border-radius: 16px !important;
 }
 
 .react-flow__handle {
-  width: 7px !important;
-  height: 7px !important;
-  border-radius: 0px !important;
-  border: 1px solid var(--border-hairline) !important;
+  width: 9px !important;
+  height: 9px !important;
+  border-radius: 9999px !important;
+  border: 2px solid var(--bg-canvas) !important;
   background-color: var(--text-muted) !important;
 }
 
 .react-flow__edge-path {
-  stroke-width: 1.25px !important;
+  stroke-width: 1.75px !important;
+  stroke-linecap: round !important;
 }
 
 .react-flow__attribution {

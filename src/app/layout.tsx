@@ -28,7 +28,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <body
-        className={`${inter.variable} ${jetbrainsMono.variable} antialiased h-screen w-screen overflow-hidden bg-canvas text-primary selection:bg-emerald-500/25 selection:text-primary`}
+        className={`${inter.variable} ${jetbrainsMono.variable} antialiased h-screen w-screen overflow-hidden bg-canvas text-primary selection:bg-indigo-500/25 selection:text-primary`}
       >
         {children}
       </body>
