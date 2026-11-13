@@ -8,7 +8,7 @@ import {
   ReasoningStep,
   RuleDefinition,
 } from '@/lib/engine/types';
-import { SCENARIO_PRESETS, getFactById } from '@/lib/engine/tp3-knowledge-base';
+import { SCENARIO_PRESETS, getFactById } from '@/lib/engine/knowledge-base';
 import { DICTIONARY } from '@/lib/i18n';
 
 export interface TelemetrySidebarProps {

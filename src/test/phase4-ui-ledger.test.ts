@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
-  TP3_FACTS,
-  TP3_RULES,
+  DEFAULT_FACTS,
+  DEFAULT_RULES,
   DEFAULT_INITIAL_FACT_IDS,
   DEFAULT_TARGET_GOAL_ID,
   SCENARIO_PRESETS,
@@ -9,7 +9,7 @@ import {
   getFactById,
   getRuleById,
   getGoals,
-} from '@/lib/engine/tp3-knowledge-base';
+} from '@/lib/engine/knowledge-base';
 import {
   executeInference,
   runMixedChaining,
@@ -19,7 +19,7 @@ import { FactDefinition, RuleDefinition } from '@/lib/engine/types';
 
 describe('Phase 4: Spatial Shell, Header & Telemetry Ledger Logic', () => {
   describe('1. Operational Presets Configuration', () => {
-    it('verifies all 4 operational presets match TP 3 specifications', () => {
+    it('verifies all 4 operational presets match domain specifications', () => {
       expect(SCENARIO_PRESETS).toHaveLength(4);
 
       const nominal = SCENARIO_PRESETS.find((p) => p.id === 'nominal')!;
@@ -52,8 +52,8 @@ describe('Phase 4: Spatial Shell, Header & Telemetry Ledger Logic', () => {
     it('verifies nominal preset produces successful priority intervention in mixed mode', () => {
       const nominal = SCENARIO_PRESETS.find((p) => p.id === 'nominal')!;
       const result = runMixedChaining(
-        TP3_FACTS,
-        TP3_RULES,
+        DEFAULT_FACTS,
+        DEFAULT_RULES,
         nominal.initialFactIds,
         nominal.targetGoalId
       );
@@ -65,8 +65,8 @@ describe('Phase 4: Spatial Shell, Header & Telemetry Ledger Logic', () => {
     it('verifies cooling audit preset produces negative proof diagnosis', () => {
       const coolingAudit = SCENARIO_PRESETS.find((p) => p.id === 'cooling_audit')!;
       const result = runMixedChaining(
-        TP3_FACTS,
-        TP3_RULES,
+        DEFAULT_FACTS,
+        DEFAULT_RULES,
         coolingAudit.initialFactIds,
         coolingAudit.targetGoalId
       );
@@ -82,7 +82,7 @@ describe('Phase 4: Spatial Shell, Header & Telemetry Ledger Logic', () => {
   describe('2. Mutual Exclusion & Pressure State Transitions', () => {
     it('enforces normal_pressure and low_pressure mutual exclusion when activating low_pressure', () => {
       const initial = ['high_temperature', 'normal_pressure'];
-      const updated = resolveMutualExclusions(initial, 'low_pressure', TP3_FACTS);
+      const updated = resolveMutualExclusions(initial, 'low_pressure', DEFAULT_FACTS);
       expect(updated).toContain('low_pressure');
       expect(updated).not.toContain('normal_pressure');
       expect(updated).toContain('high_temperature');
@@ -90,7 +90,7 @@ describe('Phase 4: Spatial Shell, Header & Telemetry Ledger Logic', () => {
 
     it('enforces mutual exclusion when re-activating normal_pressure', () => {
       const initial = ['high_temperature', 'low_pressure'];
-      const updated = resolveMutualExclusions(initial, 'normal_pressure', TP3_FACTS);
+      const updated = resolveMutualExclusions(initial, 'normal_pressure', DEFAULT_FACTS);
       expect(updated).toContain('normal_pressure');
       expect(updated).not.toContain('low_pressure');
     });
@@ -107,7 +107,7 @@ describe('Phase 4: Spatial Shell, Header & Telemetry Ledger Logic', () => {
   describe('3. Working Memory Stream Categorization', () => {
     it('distinguishes base initial facts from dynamically deduced facts', () => {
       const initial = ['high_temperature', 'abnormal_noise', 'critical_equipment', 'technician_available'];
-      const result = runMixedChaining(TP3_FACTS, TP3_RULES, initial, 'priority_intervention');
+      const result = runMixedChaining(DEFAULT_FACTS, DEFAULT_RULES, initial, 'priority_intervention');
 
       const workingMemory = result.finalWorkingMemory;
       const baseFacts = workingMemory.filter((id) => initial.includes(id));
@@ -144,8 +144,8 @@ describe('Phase 4: Spatial Shell, Header & Telemetry Ledger Logic', () => {
         },
       };
 
-      const extendedFacts = [...TP3_FACTS, customFact];
-      const extendedRules = [...TP3_RULES, customRule];
+      const extendedFacts = [...DEFAULT_FACTS, customFact];
+      const extendedRules = [...DEFAULT_RULES, customRule];
 
       // Test without abnormal_noise, but with oil_leak
       const initialFacts = [

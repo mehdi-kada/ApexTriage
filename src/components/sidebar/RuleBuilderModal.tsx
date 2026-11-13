@@ -9,7 +9,7 @@ import {
   FactCategory,
 } from '@/lib/engine/types';
 import { DICTIONARY, formatTemplate } from '@/lib/i18n';
-import { TP3_FACTS, TP3_RULES } from '@/lib/engine/tp3-knowledge-base';
+import { DEFAULT_FACTS, DEFAULT_RULES } from '@/lib/engine/knowledge-base';
 import {
   X,
   Plus,
@@ -172,11 +172,11 @@ export const RuleBuilderModal: React.FC<RuleBuilderModalProps> = ({
   };
 
   const isCanonicalRule = (ruleId: string) => {
-    return TP3_RULES.some((r) => r.id === ruleId);
+    return DEFAULT_RULES.some((r) => r.id === ruleId);
   };
 
   const isCanonicalFact = (factId: string) => {
-    return TP3_FACTS.some((f) => f.id === factId);
+    return DEFAULT_FACTS.some((f) => f.id === factId);
   };
 
   return (

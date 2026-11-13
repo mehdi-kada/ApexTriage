@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import {
-  TP3_FACTS,
-  TP3_RULES,
+  DEFAULT_FACTS,
+  DEFAULT_RULES,
   DEFAULT_INITIAL_FACT_IDS,
   DEFAULT_TARGET_GOAL_ID,
   SCENARIO_PRESETS,
-} from '@/lib/engine/tp3-knowledge-base';
+} from '@/lib/engine/knowledge-base';
 import {
   runMixedChaining,
   runBackwardChaining,
@@ -23,8 +23,8 @@ import { FactDefinition, RuleDefinition, ReasoningStep } from '@/lib/engine/type
 
 describe('Phase 5: Visual Reasoning Canvas & Sub-Goal Tree Workbench', () => {
   describe('1. Topological Layout & Depths Calculation', () => {
-    it('computes correct topological depths for TP 3 canonical knowledge base', () => {
-      const { factDepths, ruleDepths } = computeTopologicalDepths(TP3_FACTS, TP3_RULES);
+    it('computes correct topological depths for default canonical knowledge base', () => {
+      const { factDepths, ruleDepths } = computeTopologicalDepths(DEFAULT_FACTS, DEFAULT_RULES);
 
       // Base facts should have depth 0
       expect(factDepths['high_temperature']).toBe(0);
@@ -72,8 +72,8 @@ describe('Phase 5: Visual Reasoning Canvas & Sub-Goal Tree Workbench', () => {
         defaultInitial: false,
       };
 
-      const extendedFacts = [...TP3_FACTS, customFact];
-      const extendedRules = [...TP3_RULES, customRule];
+      const extendedFacts = [...DEFAULT_FACTS, customFact];
+      const extendedRules = [...DEFAULT_RULES, customRule];
 
       const { factDepths, ruleDepths } = computeTopologicalDepths(extendedFacts, extendedRules);
 
@@ -83,10 +83,10 @@ describe('Phase 5: Visual Reasoning Canvas & Sub-Goal Tree Workbench', () => {
   });
 
   describe('2. AND/OR Graph Node & Edge Generator', () => {
-    it('generates React Flow nodes for all facts and rules in TP 3', () => {
+    it('generates React Flow nodes for all facts and rules in the knowledge base', () => {
       const { nodes, edges } = buildGraphElements({
-        facts: TP3_FACTS,
-        rules: TP3_RULES,
+        facts: DEFAULT_FACTS,
+        rules: DEFAULT_RULES,
         initialFactIds: DEFAULT_INITIAL_FACT_IDS,
         targetGoalId: DEFAULT_TARGET_GOAL_ID,
         currentStep: undefined,
@@ -113,8 +113,8 @@ describe('Phase 5: Visual Reasoning Canvas & Sub-Goal Tree Workbench', () => {
 
     it('generates correct smoothstep edges connecting premises to rule gates and gates to conclusions', () => {
       const { edges } = buildGraphElements({
-        facts: TP3_FACTS,
-        rules: TP3_RULES,
+        facts: DEFAULT_FACTS,
+        rules: DEFAULT_RULES,
         initialFactIds: DEFAULT_INITIAL_FACT_IDS,
         targetGoalId: DEFAULT_TARGET_GOAL_ID,
         currentStep: undefined,
@@ -152,8 +152,8 @@ describe('Phase 5: Visual Reasoning Canvas & Sub-Goal Tree Workbench', () => {
 
     it('configures handle presence properly on base, intermediate, and terminal nodes', () => {
       const { nodes } = buildGraphElements({
-        facts: TP3_FACTS,
-        rules: TP3_RULES,
+        facts: DEFAULT_FACTS,
+        rules: DEFAULT_RULES,
         initialFactIds: DEFAULT_INITIAL_FACT_IDS,
         targetGoalId: DEFAULT_TARGET_GOAL_ID,
         currentStep: undefined,
@@ -183,8 +183,8 @@ describe('Phase 5: Visual Reasoning Canvas & Sub-Goal Tree Workbench', () => {
   describe('3. Dynamic Scrubber State Transitions & Node Styling', () => {
     it('correctly shifts node states during nominal Mixed Chaining progression', () => {
       const inference = runMixedChaining(
-        TP3_FACTS,
-        TP3_RULES,
+        DEFAULT_FACTS,
+        DEFAULT_RULES,
         DEFAULT_INITIAL_FACT_IDS,
         DEFAULT_TARGET_GOAL_ID
       );
@@ -212,7 +212,7 @@ describe('Phase 5: Visual Reasoning Canvas & Sub-Goal Tree Workbench', () => {
 
       const r4Step = steps[r4FiredStepIndex];
       const r4RuleStatus = deriveRuleStatus(
-        TP3_RULES.find((r) => r.id === 'R4')!,
+        DEFAULT_RULES.find((r) => r.id === 'R4')!,
         r4Step,
         r4FiredStepIndex,
         steps
@@ -245,8 +245,8 @@ describe('Phase 5: Visual Reasoning Canvas & Sub-Goal Tree Workbench', () => {
     it('correctly flags blocked facts and rules in negative proof scenario', () => {
       const coolingAuditPreset = SCENARIO_PRESETS.find((p) => p.id === 'cooling_audit')!;
       const inference = runMixedChaining(
-        TP3_FACTS,
-        TP3_RULES,
+        DEFAULT_FACTS,
+        DEFAULT_RULES,
         coolingAuditPreset.initialFactIds,
         coolingAuditPreset.targetGoalId
       );
@@ -267,7 +267,7 @@ describe('Phase 5: Visual Reasoning Canvas & Sub-Goal Tree Workbench', () => {
       expect(lowPressureStatus.status).toBe('blocked');
 
       const r5RuleStatus = deriveRuleStatus(
-        TP3_RULES.find((r) => r.id === 'R5')!,
+        DEFAULT_RULES.find((r) => r.id === 'R5')!,
         finalStep,
         inference.steps.length - 1,
         inference.steps
@@ -313,8 +313,8 @@ describe('Phase 5: Visual Reasoning Canvas & Sub-Goal Tree Workbench', () => {
   describe('4. Sub-Goal Decomposition Tree Structure & Mixed vs Backward Pruning', () => {
     it('confirms Mixed Chaining tree truncates at Depth 3 due to Phase 1 memory resolution', () => {
       const output = executeInference({
-        facts: TP3_FACTS,
-        rules: TP3_RULES,
+        facts: DEFAULT_FACTS,
+        rules: DEFAULT_RULES,
         initialFactIds: DEFAULT_INITIAL_FACT_IDS,
         targetGoalId: DEFAULT_TARGET_GOAL_ID,
         strategy: 'mixed',
@@ -355,8 +355,8 @@ describe('Phase 5: Visual Reasoning Canvas & Sub-Goal Tree Workbench', () => {
 
     it('confirms Pure Backward Chaining tree recurses through R4 down to Depth 4', () => {
       const output = executeInference({
-        facts: TP3_FACTS,
-        rules: TP3_RULES,
+        facts: DEFAULT_FACTS,
+        rules: DEFAULT_RULES,
         initialFactIds: DEFAULT_INITIAL_FACT_IDS,
         targetGoalId: DEFAULT_TARGET_GOAL_ID,
         strategy: 'backward',
@@ -391,8 +391,8 @@ describe('Phase 5: Visual Reasoning Canvas & Sub-Goal Tree Workbench', () => {
 
     it('verifies Sub-Goal tree properly renders negative proof state for cooling_failure', () => {
       const output = executeInference({
-        facts: TP3_FACTS,
-        rules: TP3_RULES,
+        facts: DEFAULT_FACTS,
+        rules: DEFAULT_RULES,
         initialFactIds: DEFAULT_INITIAL_FACT_IDS, // normal_pressure is ON, low_pressure is OFF
         targetGoalId: 'cooling_failure',
         strategy: 'mixed',

@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import {
-  TP3_FACTS,
-  TP3_RULES,
+  DEFAULT_FACTS,
+  DEFAULT_RULES,
   DEFAULT_INITIAL_FACT_IDS,
   DEFAULT_TARGET_GOAL_ID,
   SCENARIO_PRESETS,
-} from '@/lib/engine/tp3-knowledge-base';
+} from '@/lib/engine/knowledge-base';
 import {
   executeInference,
   runMixedChaining,
@@ -20,8 +20,8 @@ describe('Phase 6: Analytical Inspector Ledger & Strategy Benchmark Logic', () =
   describe('1. Tab 1: Execution Trace & Proof Audit', () => {
     it('verifies trace steps are correctly categorized into Phase 1 and Phase 2 in Mixed Chaining', () => {
       const output = executeInference({
-        facts: TP3_FACTS,
-        rules: TP3_RULES,
+        facts: DEFAULT_FACTS,
+        rules: DEFAULT_RULES,
         initialFactIds: DEFAULT_INITIAL_FACT_IDS,
         targetGoalId: DEFAULT_TARGET_GOAL_ID,
         strategy: 'mixed',
@@ -50,8 +50,8 @@ describe('Phase 6: Analytical Inspector Ledger & Strategy Benchmark Logic', () =
     it('verifies Negative Proof diagnosis correctly identifies unsatisfied premises and mutual exclusion', () => {
       const coolingAuditPreset = SCENARIO_PRESETS.find((p) => p.id === 'cooling_audit')!;
       const output = executeInference({
-        facts: TP3_FACTS,
-        rules: TP3_RULES,
+        facts: DEFAULT_FACTS,
+        rules: DEFAULT_RULES,
         initialFactIds: coolingAuditPreset.initialFactIds,
         targetGoalId: coolingAuditPreset.targetGoalId,
         strategy: 'mixed',
@@ -73,8 +73,8 @@ describe('Phase 6: Analytical Inspector Ledger & Strategy Benchmark Logic', () =
 
     it('verifies snapshot integrity along the step scrubber', () => {
       const output = executeInference({
-        facts: TP3_FACTS,
-        rules: TP3_RULES,
+        facts: DEFAULT_FACTS,
+        rules: DEFAULT_RULES,
         initialFactIds: DEFAULT_INITIAL_FACT_IDS,
         targetGoalId: DEFAULT_TARGET_GOAL_ID,
         strategy: 'mixed',
@@ -94,10 +94,10 @@ describe('Phase 6: Analytical Inspector Ledger & Strategy Benchmark Logic', () =
   });
 
   describe('2. Tab 2: Strategy Benchmark Multi-Paradigm Comparison', () => {
-    it('compares Mixed, Forward, and Backward on the nominal TP 3 scenario', () => {
+    it('compares Mixed, Forward, and Backward on the nominal baseline scenario', () => {
       const comparison = compareStrategies(
-        TP3_FACTS,
-        TP3_RULES,
+        DEFAULT_FACTS,
+        DEFAULT_RULES,
         DEFAULT_INITIAL_FACT_IDS,
         DEFAULT_TARGET_GOAL_ID
       );
@@ -129,8 +129,8 @@ describe('Phase 6: Analytical Inspector Ledger & Strategy Benchmark Logic', () =
     it('verifies benchmark metrics on cooling failure negative proof scenario', () => {
       const coolingAuditPreset = SCENARIO_PRESETS.find((p) => p.id === 'cooling_audit')!;
       const comparison = compareStrategies(
-        TP3_FACTS,
-        TP3_RULES,
+        DEFAULT_FACTS,
+        DEFAULT_RULES,
         coolingAuditPreset.initialFactIds,
         coolingAuditPreset.targetGoalId
       );
@@ -148,8 +148,8 @@ describe('Phase 6: Analytical Inspector Ledger & Strategy Benchmark Logic', () =
   describe('3. Tab 3: Epistemic & Operational Boundaries Analysis', () => {
     it('generates formal propositional guarantees and 4 canonical epistemic boundaries', () => {
       const output = executeInference({
-        facts: TP3_FACTS,
-        rules: TP3_RULES,
+        facts: DEFAULT_FACTS,
+        rules: DEFAULT_RULES,
         initialFactIds: DEFAULT_INITIAL_FACT_IDS,
         targetGoalId: DEFAULT_TARGET_GOAL_ID,
         strategy: 'mixed',
@@ -180,8 +180,8 @@ describe('Phase 6: Analytical Inspector Ledger & Strategy Benchmark Logic', () =
 
     it('generates dynamic sensor alerts responding to active telemetry', () => {
       const nominalOutput = executeInference({
-        facts: TP3_FACTS,
-        rules: TP3_RULES,
+        facts: DEFAULT_FACTS,
+        rules: DEFAULT_RULES,
         initialFactIds: ['high_temperature', 'abnormal_noise', 'technician_available', 'normal_pressure'],
         targetGoalId: DEFAULT_TARGET_GOAL_ID,
         strategy: 'mixed',
@@ -196,8 +196,8 @@ describe('Phase 6: Analytical Inspector Ledger & Strategy Benchmark Logic', () =
 
       // When activating low_pressure instead of normal_pressure
       const emergencyOutput = executeInference({
-        facts: TP3_FACTS,
-        rules: TP3_RULES,
+        facts: DEFAULT_FACTS,
+        rules: DEFAULT_RULES,
         initialFactIds: ['high_temperature', 'low_pressure'],
         targetGoalId: 'cooling_failure',
         strategy: 'mixed',

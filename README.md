@@ -2,7 +2,7 @@
 
 > **Interactive Industrial Maintenance Expert System & Mixed-Chaining Reasoning Workbench**
 
-ApexTriage is a declarative expert system and visual reasoning workbench built for industrial maintenance triage (TP 3 Knowledge Representation: Mixed Chaining).
+ApexTriage is a declarative expert system and visual reasoning workbench built for industrial maintenance triage (Knowledge Representation & Mixed Chaining).
 
 ## Features
 

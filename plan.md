@@ -1,17 +1,17 @@
-# Implementation Plan: ApexTriage — Interactive Industrial Maintenance Expert System (TP 3: Mixed Chaining)
+# Implementation Plan: ApexTriage — Interactive Industrial Maintenance Expert System (Mixed Chaining)
 
 ## Goal Description
 Build **ApexTriage**, a 100% Next.js (App Router, TypeScript, Tailwind CSS, `@xyflow/react`, Lucide Icons) interactive decision-support and knowledge-representation system for industrial maintenance triage.
 
-Rather than presenting a static "homework worksheet," **ApexTriage** is architected as a genuine, **declarative Mixed-Chaining Expert System & Visual Reasoning Workbench** applied to the TP 3 Industrial Maintenance domain. Every deduction, sub-goal tree node, negative proof, strategy benchmark metric, and epistemic boundary check is dynamically computed by a generic inference engine—naturally fulfilling all theoretical and practical dimensions of the **TP 3 — Chaînage mixte** topic while functioning as an authentic industrial diagnostic tool.
+Rather than presenting a static worksheet, **ApexTriage** is architected as a genuine, **declarative Mixed-Chaining Expert System & Visual Reasoning Workbench** applied to the Industrial Maintenance domain. Every deduction, sub-goal tree node, negative proof, strategy benchmark metric, and epistemic boundary check is dynamically computed by a generic inference engine—naturally fulfilling all theoretical and practical dimensions of **Mixed Chaining (Chaînage mixte)** while functioning as an authentic industrial diagnostic tool.
 
 ---
 
 ## User Review Required
 
 > [!IMPORTANT]
-> **Framing: Real Expert System vs. Exercise Worksheet**
-> Per your instruction that the project *"should satisfy the TP3 Topic and its idea not the exercise itself"*, the UI and engine are designed as a real-world **Industrial Maintenance Triage Console & Knowledge Engine**:
+> **Framing: Real Expert System vs. Static Worksheet**
+> The UI and engine are designed as a real-world **Industrial Maintenance Triage Console & Knowledge Engine**:
 > - **Declarative & Dynamic Engine:** Nothing in the inference engine is hardcoded to specific rule IDs. Phase 1 (Immediate Forward Sweep) dynamically identifies depth-1 sensor-abstraction rules whose premises are satisfied by raw observations (such as `R4: abnormal_noise → abnormal_vibration`), enriches the working memory, and hands off to Phase 2 (Goal-Directed Backward Chaining).
 > - **Organic Academic Alignment:** Instead of labeling tabs *"Question 12"* or *"Question 17"*, the interface uses authentic expert-system terminology (**Hybrid Execution Trace**, **Sub-Goal Decomposition Tree**, **Negative Proof Inspector**, **Algorithmic Strategy Benchmark**, and **Epistemic & Operational Boundaries**).
 
@@ -38,7 +38,7 @@ flowchart LR
 | Phase | Milestone Name | Key Deliverable | Verification Gate |
 | :--- | :--- | :--- | :--- |
 | **Phase 1** | Foundation & Space-Based Design Tokens | Next.js App Router setup, Tailwind v4 / CSS variables, matte dark/light palette, hairline utilities, zero-glow typography | `npm run build` succeeds on base scaffold |
-| **Phase 2** | Knowledge Representation & Bilingual (`FR`/`EN`) Layer | Formal TypeScript types, canonical TP 3 Facts & Rules (`R1`–`R5`), 4 Scenario Presets, mutual exclusion rules, `FR`/`EN` dictionary | Type-check (`tsc --noEmit`) passes |
+| **Phase 2** | Knowledge Representation & Bilingual (`FR`/`EN`) Layer | Formal TypeScript types, canonical domain Facts & Rules (`R1`–`R5`), 4 Scenario Presets, mutual exclusion rules, `FR`/`EN` dictionary | Type-check (`tsc --noEmit`) passes |
 | **Phase 3** | Declarative Inference Engine & Automated Tests | Forward, Backward, and Mixed Chaining algorithms, Sub-Goal Tree builder, Negative Proof analyzer, Strategy Comparator, `/api/infer` route | All `vitest` unit tests pass (`npm run test`) |
 | **Phase 4** | Spatial Workspace Shell, Header & Telemetry Column | Full-viewport 3-column hairline grid, Top Control Bar with Timeline Scrubber, Space-Based Sensor & Working Memory Ledger, Custom Rule Drawer | Interactive state & preset switching verified |
 | **Phase 5** | Visual Reasoning Canvas (AND/OR Graph & Sub-Goal Tree) | Matte architectural `@xyflow/react` inference graph + hierarchical Top-Down Sub-Goal Decomposition Tree synced to playback steps | Real-time node state transitions verified (COMPLETED) |
@@ -92,7 +92,7 @@ Initialize the Next.js TypeScript application inside `C:\Users\PC\Documents\Code
 ---
 
 ### Phase 2: Domain Knowledge Base & Bilingual Dictionary (`FR` / `EN`)
-Defines the formal knowledge representation types, the default **TP 3 Industrial Maintenance Knowledge Base**, scenario presets, and complete French/English translations matching official TP 3 terminology.
+Defines the formal knowledge representation types, the default **Industrial Maintenance Knowledge Base**, scenario presets, and complete French/English translations matching official domain terminology.
 
 #### [NEW] [types.ts](file:///C:/Users/PC/Documents/Code/TPS/KR/src/lib/engine/types.ts)
 Defines strict TypeScript interfaces for the expert system:
@@ -153,8 +153,8 @@ export interface SubGoalNode {
 }
 ```
 
-#### [NEW] [tp3-knowledge-base.ts](file:///C:/Users/PC/Documents/Code/TPS/KR/src/lib/engine/tp3-knowledge-base.ts)
-Contains the canonical TP 3 Facts, Rules (`R1`–`R5`), and 4 interactive industrial scenarios:
+#### [NEW] [knowledge-base.ts](file:///C:/Users/PC/Documents/Code/TPS/KR/src/lib/engine/knowledge-base.ts)
+Contains the canonical domain Facts, Rules (`R1`–`R5`), and 4 interactive industrial scenarios:
 - **Facts Catalog:**
   - `high_temperature` (*Température élevée* / *High temperature*) — Base Observation (`true`)
   - `abnormal_noise` (*Bruit anormal* / *Abnormal noise*) — Base Observation (`true`)
@@ -174,7 +174,7 @@ Contains the canonical TP 3 Facts, Rules (`R1`–`R5`), and 4 interactive indust
   - `R4`: `abnormal_noise` $\rightarrow$ `abnormal_vibration`
   - `R5`: `high_temperature` $\land$ `low_pressure` $\rightarrow$ `cooling_failure`
 - **One-Click Operational Scenarios:**
-  1. **Nominal Maintenance Triage (TP 3 Baseline):** Standard 5 initial facts active, Goal = `priority_intervention`, Mode = `mixed`.
+  1. **Nominal Maintenance Triage (Baseline):** Standard 5 initial facts active, Goal = `priority_intervention`, Mode = `mixed`.
   2. **Cooling Subsystem Audit (Negative Proof):** Standard 5 initial facts (`normal_pressure = true`, `low_pressure = false`), Goal = `cooling_failure`—demonstrates why `R5` fails due to missing `low_pressure`.
   3. **What-If: Cooling Emergency:** Toggles `low_pressure = true` (`normal_pressure = false`), Goal = `cooling_failure`—proves `R5`.
   4. **What-If: Resource Bottleneck:** Disables `technician_available`, Goal = `priority_intervention`—shows `high_priority` proven via `R2`, while `R3` fails on missing technician resource.

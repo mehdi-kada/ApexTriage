@@ -6,11 +6,11 @@ import {
 } from './types';
 
 /**
- * Canonical TP 3 Facts Catalog
+ * Default Industrial Maintenance Facts Catalog
  * Covers base observations, operational context, resource status,
  * intermediate deduced facts, and target diagnostic goals.
  */
-export const TP3_FACTS: FactDefinition[] = [
+export const DEFAULT_FACTS: FactDefinition[] = [
   // --- Raw Sensor Observations ---
   {
     id: 'high_temperature',
@@ -146,7 +146,7 @@ export const TP3_FACTS: FactDefinition[] = [
 ];
 
 /**
- * Canonical TP 3 Production Rules Catalog (R1–R5)
+ * Default Industrial Maintenance Production Rules Catalog (R1–R5)
  *
  * R1: high_temperature ∧ abnormal_vibration → probable_failure
  * R2: probable_failure ∧ critical_equipment → high_priority
@@ -154,7 +154,7 @@ export const TP3_FACTS: FactDefinition[] = [
  * R4: abnormal_noise → abnormal_vibration  (Immediate Sensor Abstraction / Phase 1 candidate)
  * R5: high_temperature ∧ low_pressure → cooling_failure
  */
-export const TP3_RULES: RuleDefinition[] = [
+export const DEFAULT_RULES: RuleDefinition[] = [
   {
     id: 'R1',
     premises: ['high_temperature', 'abnormal_vibration'],
@@ -203,7 +203,7 @@ export const TP3_RULES: RuleDefinition[] = [
 ];
 
 /**
- * Baseline default active facts for standard TP 3 run
+ * Baseline default active facts for nominal maintenance triage
  */
 export const DEFAULT_INITIAL_FACT_IDS: string[] = [
   'high_temperature',
@@ -222,10 +222,10 @@ export const SCENARIO_PRESETS: ScenarioPreset[] = [
   {
     id: 'nominal',
     name: {
-      en: 'Nominal Maintenance Triage (TP 3 Baseline)',
+      en: 'Nominal Maintenance Triage (Baseline)',
     },
     description: {
-      en: 'Standard TP 3 conditions: 5 active initial facts (High Temperature, Abnormal Noise, Critical Equipment, Technician Available, Normal Pressure). Demonstrates mixed chaining efficiency: R4 enriches working memory (Phase 1), then backward chaining resolves R3 -> R2 -> R1 without expanding the vibration branch (Phase 2).',
+      en: 'Standard plant operating conditions: 5 active initial facts (High Temperature, Abnormal Noise, Critical Equipment, Technician Available, Normal Pressure). Demonstrates mixed chaining efficiency: R4 enriches working memory (Phase 1), then backward chaining resolves R3 -> R2 -> R1 without expanding the vibration branch (Phase 2).',
     },
     initialFactIds: [
       'high_temperature',
@@ -368,7 +368,7 @@ export const EPISTEMIC_BOUNDARIES_CATALOG: EpistemicBoundaryItem[] = [
  */
 export function getFactById(
   id: string,
-  customFacts: FactDefinition[] = TP3_FACTS
+  customFacts: FactDefinition[] = DEFAULT_FACTS
 ): FactDefinition | undefined {
   return customFacts.find((f) => f.id === id);
 }
@@ -378,7 +378,7 @@ export function getFactById(
  */
 export function getRuleById(
   id: string,
-  customRules: RuleDefinition[] = TP3_RULES
+  customRules: RuleDefinition[] = DEFAULT_RULES
 ): RuleDefinition | undefined {
   return customRules.find((r) => r.id === id);
 }
@@ -388,7 +388,7 @@ export function getRuleById(
  */
 export function getMutuallyExclusiveFacts(
   factId: string,
-  customFacts: FactDefinition[] = TP3_FACTS
+  customFacts: FactDefinition[] = DEFAULT_FACTS
 ): string[] {
   const fact = getFactById(factId, customFacts);
   const direct = fact?.mutuallyExclusiveWith ?? [];
@@ -405,7 +405,7 @@ export function getMutuallyExclusiveFacts(
 export function resolveMutualExclusions(
   activeFactIds: string[],
   activatedFactId: string,
-  customFacts: FactDefinition[] = TP3_FACTS
+  customFacts: FactDefinition[] = DEFAULT_FACTS
 ): string[] {
   const mutuallyExclusive = getMutuallyExclusiveFacts(activatedFactId, customFacts);
   const filtered = activeFactIds.filter((id) => !mutuallyExclusive.includes(id));
@@ -420,24 +420,24 @@ export function resolveMutualExclusions(
  */
 export function getFactsByCategory(
   category: FactDefinition['category'],
-  customFacts: FactDefinition[] = TP3_FACTS
+  customFacts: FactDefinition[] = DEFAULT_FACTS
 ): FactDefinition[] {
   return customFacts.filter((f) => f.category === category);
 }
 
-export function getObservations(customFacts: FactDefinition[] = TP3_FACTS): FactDefinition[] {
+export function getObservations(customFacts: FactDefinition[] = DEFAULT_FACTS): FactDefinition[] {
   return getFactsByCategory('observation', customFacts);
 }
 
-export function getContextAndResources(customFacts: FactDefinition[] = TP3_FACTS): FactDefinition[] {
+export function getContextAndResources(customFacts: FactDefinition[] = DEFAULT_FACTS): FactDefinition[] {
   return customFacts.filter((f) => f.category === 'context' || f.category === 'resource');
 }
 
-export function getIntermediates(customFacts: FactDefinition[] = TP3_FACTS): FactDefinition[] {
+export function getIntermediates(customFacts: FactDefinition[] = DEFAULT_FACTS): FactDefinition[] {
   return getFactsByCategory('intermediate', customFacts);
 }
 
-export function getGoals(customFacts: FactDefinition[] = TP3_FACTS): FactDefinition[] {
+export function getGoals(customFacts: FactDefinition[] = DEFAULT_FACTS): FactDefinition[] {
   return getFactsByCategory('goal', customFacts);
 }
 
@@ -447,7 +447,7 @@ export function getGoals(customFacts: FactDefinition[] = TP3_FACTS): FactDefinit
  * directly satisfied by initial sensor observations (such as R4).
  */
 export function getObservationAbstractionRules(
-  rules: RuleDefinition[] = TP3_RULES
+  rules: RuleDefinition[] = DEFAULT_RULES
 ): RuleDefinition[] {
   return rules.filter((r) => r.tier === 'sensor_abstraction');
 }

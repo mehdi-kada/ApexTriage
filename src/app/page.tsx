@@ -9,13 +9,13 @@ import {
   ScenarioPreset,
 } from '@/lib/engine/types';
 import {
-  TP3_FACTS,
-  TP3_RULES,
+  DEFAULT_FACTS,
+  DEFAULT_RULES,
   DEFAULT_INITIAL_FACT_IDS,
   DEFAULT_TARGET_GOAL_ID,
   getGoals,
   resolveMutualExclusions,
-} from '@/lib/engine/tp3-knowledge-base';
+} from '@/lib/engine/knowledge-base';
 import { executeInference } from '@/lib/engine/inference-engine';
 import { DICTIONARY } from '@/lib/i18n';
 import { TopControlHeader } from '@/components/layout/TopControlHeader';
@@ -24,7 +24,14 @@ import { RuleBuilderModal } from '@/components/sidebar/RuleBuilderModal';
 import { InferenceGraphCanvas } from '@/components/canvas/InferenceGraphCanvas';
 import { SubGoalTreeView } from '@/components/canvas/SubGoalTreeView';
 import { AnalyticalInspector } from '@/components/inspector/AnalyticalInspector';
-import { Network, FolderTree } from 'lucide-react';
+import {
+  Network,
+  FolderTree,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen,
+} from 'lucide-react';
 
 export default function Home() {
   // --------------------------------------------------------------------------
@@ -38,12 +45,14 @@ export default function Home() {
   const [activePresetId, setActivePresetId] = useState<string | null>('nominal');
 
   // Custom Rules & Facts Base State
-  const [facts, setFacts] = useState<FactDefinition[]>(TP3_FACTS);
-  const [rules, setRules] = useState<RuleDefinition[]>(TP3_RULES);
+  const [facts, setFacts] = useState<FactDefinition[]>(DEFAULT_FACTS);
+  const [rules, setRules] = useState<RuleDefinition[]>(DEFAULT_RULES);
   const [isRuleBuilderOpen, setIsRuleBuilderOpen] = useState(false);
 
   // Canvas View Mode: AND/OR Graph vs Sub-Goal Tree
   const [canvasTab, setCanvasTab] = useState<'graph' | 'tree'>('graph');
+  const [isTelemetrySidebarOpen, setIsTelemetrySidebarOpen] = useState(true);
+  const [isInspectorOpen, setIsInspectorOpen] = useState(true);
 
   // Playback / Scrubber State
   const [currentStepIndex, setCurrentStepIndex] = useState<number>(0);
@@ -233,8 +242,8 @@ export default function Home() {
   };
 
   const handleResetDefaults = () => {
-    setFacts(TP3_FACTS);
-    setRules(TP3_RULES);
+    setFacts(DEFAULT_FACTS);
+    setRules(DEFAULT_RULES);
     setActiveFactIds(DEFAULT_INITIAL_FACT_IDS);
     setTargetGoalId(DEFAULT_TARGET_GOAL_ID);
     setActivePresetId('nominal');
@@ -273,7 +282,12 @@ export default function Home() {
       {/* ------------------------------------------------------------- */}
       <main className="flex-1 grid grid-cols-12 min-h-0 overflow-hidden">
         {/* Left Telemetry Column (3 cols) */}
-        <div className="col-span-3 border-r border-hairline min-h-0 overflow-hidden">
+        <div
+          id="telemetry-sidebar"
+          className={`${
+            isTelemetrySidebarOpen ? 'col-span-3' : 'hidden'
+          } border-r border-hairline min-h-0 overflow-hidden`}
+        >
           <TelemetrySidebar
             language={language}
             activePresetId={activePresetId}
@@ -289,39 +303,64 @@ export default function Home() {
         </div>
 
         {/* Center Visual Reasoning Canvas (6 cols) */}
-        <section className="col-span-6 flex flex-col min-h-0 relative border-r border-hairline bg-canvas">
+        <section
+          className={`${
+            isTelemetrySidebarOpen && isInspectorOpen
+              ? 'col-span-6'
+              : isTelemetrySidebarOpen || isInspectorOpen
+              ? 'col-span-9'
+              : 'col-span-12'
+          } flex flex-col min-h-0 relative border-r border-hairline bg-canvas`}
+        >
           {/* Unified Header + Step Status Bar */}
           <div className="h-10 border-b border-hairline flex items-center justify-between px-4 gap-4 shrink-0 bg-canvas">
             {/* View Switcher (Graph vs Goal Tree) */}
-            <div className="flex items-center bg-surface border border-hairline p-0.5 shrink-0">
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
-                onClick={() => setCanvasTab('graph')}
-                className={`flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-medium transition-colors ${
-                  canvasTab === 'graph'
-                    ? 'bg-canvas text-primary border border-hairline font-semibold'
-                    : 'text-muted hover:text-primary border border-transparent'
-                }`}
+                onClick={() => setIsTelemetrySidebarOpen((open) => !open)}
+                title={isTelemetrySidebarOpen ? 'Collapse input sidebar' : 'Expand input sidebar'}
+                aria-label={isTelemetrySidebarOpen ? 'Collapse input sidebar' : 'Expand input sidebar'}
+                aria-expanded={isTelemetrySidebarOpen}
+                aria-controls="telemetry-sidebar"
+                className="w-7 h-7 flex items-center justify-center border border-hairline text-muted hover:text-primary transition-colors"
               >
-                <Network className="w-3.5 h-3.5" />
-                <span>Graph</span>
+                {isTelemetrySidebarOpen ? (
+                  <PanelLeftClose className="w-3.5 h-3.5" />
+                ) : (
+                  <PanelLeftOpen className="w-3.5 h-3.5" />
+                )}
               </button>
-              <button
-                type="button"
-                onClick={() => setCanvasTab('tree')}
-                className={`flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-medium transition-colors ${
-                  canvasTab === 'tree'
-                    ? 'bg-canvas text-primary border border-hairline font-semibold'
-                    : 'text-muted hover:text-primary border border-transparent'
-                }`}
-              >
-                <FolderTree className="w-3.5 h-3.5" />
-                <span>Goal Tree</span>
-              </button>
+              <div className="flex items-center bg-surface border border-hairline p-0.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setCanvasTab('graph')}
+                  className={`flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-medium transition-colors ${
+                    canvasTab === 'graph'
+                      ? 'bg-canvas text-primary border border-hairline font-semibold'
+                      : 'text-muted hover:text-primary border border-transparent'
+                  }`}
+                >
+                  <Network className="w-3.5 h-3.5" />
+                  <span>Graph</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCanvasTab('tree')}
+                  className={`flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-medium transition-colors ${
+                    canvasTab === 'tree'
+                      ? 'bg-canvas text-primary border border-hairline font-semibold'
+                      : 'text-muted hover:text-primary border border-transparent'
+                  }`}
+                >
+                  <FolderTree className="w-3.5 h-3.5" />
+                  <span>Goal Tree</span>
+                </button>
+              </div>
             </div>
 
             {/* Current Step Summary */}
-            <div className="flex items-center gap-2 min-w-0 text-xs">
+            <div className="flex flex-1 items-center gap-2 min-w-0 text-xs">
               <span
                 className={`w-2 h-2 shrink-0 ${
                   currentStep?.phase === 'forward_immediate'
@@ -340,6 +379,22 @@ export default function Home() {
                 {currentStep ? currentStep.explanation[language] : t.header.initializing}
               </span>
             </div>
+
+            <button
+              type="button"
+              onClick={() => setIsInspectorOpen((open) => !open)}
+              title={isInspectorOpen ? 'Collapse analysis sidebar' : 'Expand analysis sidebar'}
+              aria-label={isInspectorOpen ? 'Collapse analysis sidebar' : 'Expand analysis sidebar'}
+              aria-expanded={isInspectorOpen}
+              aria-controls="analytical-inspector"
+              className="w-7 h-7 shrink-0 flex items-center justify-center border border-hairline text-muted hover:text-primary transition-colors"
+            >
+              {isInspectorOpen ? (
+                <PanelRightClose className="w-3.5 h-3.5" />
+              ) : (
+                <PanelRightOpen className="w-3.5 h-3.5" />
+              )}
+            </button>
           </div>
 
           {/* Interactive Workspace Body: Graph or Tree Canvas */}
@@ -374,7 +429,12 @@ export default function Home() {
         </section>
 
         {/* Right Analytical Inspector (3 cols) */}
-        <div className="col-span-3 min-h-0 overflow-hidden">
+        <div
+          id="analytical-inspector"
+          className={`${
+            isInspectorOpen ? 'col-span-3' : 'hidden'
+          } min-h-0 overflow-hidden`}
+        >
           <AnalyticalInspector
             language={language}
             strategy={strategy}

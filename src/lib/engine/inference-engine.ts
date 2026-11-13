@@ -15,12 +15,12 @@ import {
   Language,
 } from './types';
 import {
-  TP3_FACTS,
-  TP3_RULES,
+  DEFAULT_FACTS,
+  DEFAULT_RULES,
   DEFAULT_INITIAL_FACT_IDS,
   DEFAULT_TARGET_GOAL_ID,
   EPISTEMIC_BOUNDARIES_CATALOG,
-} from './tp3-knowledge-base';
+} from './knowledge-base';
 
 // ============================================================================
 // Internal Helper Utilities
@@ -31,7 +31,7 @@ import {
  */
 export function getFactLabel(
   factId: string,
-  facts: FactDefinition[] = TP3_FACTS,
+  facts: FactDefinition[] = DEFAULT_FACTS,
   lang: Language = 'en'
 ): string {
   const fact = facts.find((f) => f.id === factId);
@@ -43,7 +43,7 @@ export function getFactLabel(
  */
 export function getRuleDescription(
   ruleId: string,
-  rules: RuleDefinition[] = TP3_RULES,
+  rules: RuleDefinition[] = DEFAULT_RULES,
   lang: Language = 'en'
 ): string {
   const rule = rules.find((r) => r.id === ruleId);
@@ -253,8 +253,8 @@ function buildTreeFromFiredRules(
  *   premises are directly verified by initial raw observations.
  */
 export function runForwardChaining(
-  facts: FactDefinition[] = TP3_FACTS,
-  rules: RuleDefinition[] = TP3_RULES,
+  facts: FactDefinition[] = DEFAULT_FACTS,
+  rules: RuleDefinition[] = DEFAULT_RULES,
   initialFactIds: string[] = DEFAULT_INITIAL_FACT_IDS,
   targetGoalId: string = DEFAULT_TARGET_GOAL_ID,
   immediateOnly: boolean = false
@@ -434,8 +434,8 @@ export function runForwardChaining(
  * cached facts when called in mixed mode.
  */
 export function runBackwardChaining(
-  facts: FactDefinition[] = TP3_FACTS,
-  rules: RuleDefinition[] = TP3_RULES,
+  facts: FactDefinition[] = DEFAULT_FACTS,
+  rules: RuleDefinition[] = DEFAULT_RULES,
   knownFactIds: string[] = DEFAULT_INITIAL_FACT_IDS,
   forwardDeducedIds: string[] = [],
   targetGoalId: string = DEFAULT_TARGET_GOAL_ID
@@ -733,7 +733,7 @@ export function runBackwardChaining(
 }
 
 // ============================================================================
-// 3. Mixed Chaining Engine (Core TP 3 Milestone)
+// 3. Mixed Chaining Engine (Hybrid Forward + Backward)
 // ============================================================================
 
 /**
@@ -746,8 +746,8 @@ export function runBackwardChaining(
  *   resolving sub-goals already in working memory immediately without deep branch expansion.
  */
 export function runMixedChaining(
-  facts: FactDefinition[] = TP3_FACTS,
-  rules: RuleDefinition[] = TP3_RULES,
+  facts: FactDefinition[] = DEFAULT_FACTS,
+  rules: RuleDefinition[] = DEFAULT_RULES,
   initialFactIds: string[] = DEFAULT_INITIAL_FACT_IDS,
   targetGoalId: string = DEFAULT_TARGET_GOAL_ID
 ): InferenceResult {
@@ -831,8 +831,8 @@ export function runMixedChaining(
  * to compute precise algorithmic efficiency metrics for live comparison.
  */
 export function compareStrategies(
-  facts: FactDefinition[] = TP3_FACTS,
-  rules: RuleDefinition[] = TP3_RULES,
+  facts: FactDefinition[] = DEFAULT_FACTS,
+  rules: RuleDefinition[] = DEFAULT_RULES,
   initialFactIds: string[] = DEFAULT_INITIAL_FACT_IDS,
   targetGoalId: string = DEFAULT_TARGET_GOAL_ID
 ): StrategyComparison {
@@ -857,8 +857,8 @@ export function compareStrategies(
  * dynamically contextualized to the active sensors and deduction outcome.
  */
 export function analyzeEpistemicBoundaries(
-  facts: FactDefinition[] = TP3_FACTS,
-  rules: RuleDefinition[] = TP3_RULES,
+  facts: FactDefinition[] = DEFAULT_FACTS,
+  rules: RuleDefinition[] = DEFAULT_RULES,
   initialFactIds: string[] = DEFAULT_INITIAL_FACT_IDS,
   inferenceResult: InferenceResult
 ): EpistemicAnalysis {
@@ -956,8 +956,8 @@ export function executeInference(input: InferenceEngineInput): {
   epistemic: EpistemicAnalysis;
 } {
   const {
-    facts = TP3_FACTS,
-    rules = TP3_RULES,
+    facts = DEFAULT_FACTS,
+    rules = DEFAULT_RULES,
     initialFactIds = DEFAULT_INITIAL_FACT_IDS,
     targetGoalId = DEFAULT_TARGET_GOAL_ID,
     strategy = 'mixed',

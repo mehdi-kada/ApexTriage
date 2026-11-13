@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
-  TP3_FACTS,
-  TP3_RULES,
+  DEFAULT_FACTS,
+  DEFAULT_RULES,
   SCENARIO_PRESETS,
   EPISTEMIC_BOUNDARIES_CATALOG,
   DEFAULT_INITIAL_FACT_IDS,
@@ -15,14 +15,14 @@ import {
   getIntermediates,
   getGoals,
   getObservationAbstractionRules,
-} from '../lib/engine/tp3-knowledge-base';
+} from '../lib/engine/knowledge-base';
 import { DICTIONARY, getTranslation, formatTemplate } from '../lib/i18n';
 
 describe('Phase 2: Knowledge Representation & Bilingual Layer', () => {
-  describe('TP3 Facts Catalog', () => {
-    it('contains all 11 canonical facts from TP 3', () => {
-      expect(TP3_FACTS).toHaveLength(11);
-      const factIds = TP3_FACTS.map((f) => f.id);
+  describe('Default Facts Catalog', () => {
+    it('contains all 11 canonical domain facts', () => {
+      expect(DEFAULT_FACTS).toHaveLength(11);
+      const factIds = DEFAULT_FACTS.map((f) => f.id);
       expect(factIds).toContain('high_temperature');
       expect(factIds).toContain('abnormal_noise');
       expect(factIds).toContain('normal_pressure');
@@ -37,7 +37,7 @@ describe('Phase 2: Knowledge Representation & Bilingual Layer', () => {
     });
 
     it('has complete labels and descriptions for all facts in English', () => {
-      for (const fact of TP3_FACTS) {
+      for (const fact of DEFAULT_FACTS) {
         expect(fact.label.en).toBeDefined();
         expect(fact.label.en.trim().length).toBeGreaterThan(0);
 
@@ -94,10 +94,10 @@ describe('Phase 2: Knowledge Representation & Bilingual Layer', () => {
     });
   });
 
-  describe('TP3 Rule Base (R1–R5)', () => {
-    it('defines the 5 canonical TP 3 production rules', () => {
-      expect(TP3_RULES).toHaveLength(5);
-      const ruleIds = TP3_RULES.map((r) => r.id);
+  describe('Default Rule Base (R1–R5)', () => {
+    it('defines the 5 canonical production rules', () => {
+      expect(DEFAULT_RULES).toHaveLength(5);
+      const ruleIds = DEFAULT_RULES.map((r) => r.id);
       expect(ruleIds).toEqual(['R1', 'R2', 'R3', 'R4', 'R5']);
     });
 
@@ -157,7 +157,7 @@ describe('Phase 2: Knowledge Representation & Bilingual Layer', () => {
       ]);
     });
 
-    it('nominal scenario matches TP 3 default setup', () => {
+    it('nominal scenario matches default baseline setup', () => {
       const nominal = SCENARIO_PRESETS.find((s) => s.id === 'nominal')!;
       expect(nominal.targetGoalId).toBe('priority_intervention');
       expect(nominal.defaultStrategy).toBe('mixed');

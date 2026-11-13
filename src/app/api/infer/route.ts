@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
-  TP3_FACTS,
-  TP3_RULES,
+  DEFAULT_FACTS,
+  DEFAULT_RULES,
   DEFAULT_INITIAL_FACT_IDS,
   DEFAULT_TARGET_GOAL_ID,
-} from '@/lib/engine/tp3-knowledge-base';
+} from '@/lib/engine/knowledge-base';
 import {
   runMixedChaining,
   runForwardChaining,
@@ -25,8 +25,8 @@ export async function POST(request: NextRequest) {
     const body: InferenceEngineInput = await request.json();
 
     const {
-      facts = TP3_FACTS,
-      rules = TP3_RULES,
+      facts = DEFAULT_FACTS,
+      rules = DEFAULT_RULES,
       initialFactIds = DEFAULT_INITIAL_FACT_IDS,
       targetGoalId = DEFAULT_TARGET_GOAL_ID,
       strategy = 'mixed',
@@ -84,20 +84,20 @@ export async function POST(request: NextRequest) {
  */
 export async function GET() {
   const result = runMixedChaining(
-    TP3_FACTS,
-    TP3_RULES,
+    DEFAULT_FACTS,
+    DEFAULT_RULES,
     DEFAULT_INITIAL_FACT_IDS,
     DEFAULT_TARGET_GOAL_ID
   );
   const comparison = compareStrategies(
-    TP3_FACTS,
-    TP3_RULES,
+    DEFAULT_FACTS,
+    DEFAULT_RULES,
     DEFAULT_INITIAL_FACT_IDS,
     DEFAULT_TARGET_GOAL_ID
   );
   const epistemic = analyzeEpistemicBoundaries(
-    TP3_FACTS,
-    TP3_RULES,
+    DEFAULT_FACTS,
+    DEFAULT_RULES,
     DEFAULT_INITIAL_FACT_IDS,
     result
   );

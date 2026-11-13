@@ -4,7 +4,7 @@ export interface Translations {
   common: {
     appTitle: string;
     appSubtitle: string;
-    academicBadge: string;
+    systemBadge: string;
     loading: string;
     reset: string;
     cancel: string;
@@ -188,8 +188,8 @@ export const DICTIONARY: Record<Language, Translations> = {
   en: {
     common: {
       appTitle: 'ApexTriage',
-      appSubtitle: 'Industrial Maintenance Expert System (TP 3: Mixed Chaining)',
-      academicBadge: 'TP 3 — Mixed Chaining',
+      appSubtitle: 'Industrial Maintenance Expert System & Mixed-Chaining Workbench',
+      systemBadge: 'Mixed-Chaining Engine',
       loading: 'Computing inference engine...',
       reset: 'Reset',
       cancel: 'Cancel',
@@ -299,7 +299,7 @@ export const DICTIONARY: Record<Language, Translations> = {
       benchmarkTitle: 'STRATEGY BENCHMARK COMPARISON',
       benchmarkSubtitle: 'Evaluation of the 3 inference paradigms on current topology',
       metricLabel: 'Algorithmic Indicator',
-      colMixed: 'Mixed Chaining (TP 3)',
+      colMixed: 'Mixed Chaining',
       colForward: 'Pure Forward',
       colBackward: 'Pure Backward',
       metricTotalSteps: 'Total Steps',
@@ -350,8 +350,8 @@ export const DICTIONARY: Record<Language, Translations> = {
       submitFact: 'Add Fact to Catalog',
       existingRulesTitle: 'Current Rules in Engine',
       existingFactsTitle: 'Current Facts Declared',
-      resetToDefaultBtn: 'Restore Canonical TP 3 Base',
-      resetConfirmText: 'Are you sure you want to restore the original 5 rules and 11 facts of TP 3?',
+      resetToDefaultBtn: 'Restore Default Knowledge Base',
+      resetConfirmText: 'Are you sure you want to restore the default 5 production rules and 11 domain facts?',
       errRuleIdRequired: 'Rule identifier is required.',
       errRuleExists: 'A rule with identifier {id} already exists.',
       errPremiseRequired: 'Select at least one premise.',
@@ -364,7 +364,7 @@ export const DICTIONARY: Record<Language, Translations> = {
       noExclusion: 'No exclusion',
       selectedCount: '{count} selected',
       ifWord: 'IF',
-      baseTag: 'TP3 BASE',
+      baseTag: 'BASE',
       customTag: 'CUSTOM',
     },
   },

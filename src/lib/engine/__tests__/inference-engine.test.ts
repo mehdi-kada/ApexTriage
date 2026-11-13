@@ -10,12 +10,12 @@ import {
   executeInference,
 } from '../inference-engine';
 import {
-  TP3_FACTS,
-  TP3_RULES,
+  DEFAULT_FACTS,
+  DEFAULT_RULES,
   DEFAULT_INITIAL_FACT_IDS,
   DEFAULT_TARGET_GOAL_ID,
   SCENARIO_PRESETS,
-} from '../tp3-knowledge-base';
+} from '../knowledge-base';
 import { FactDefinition, RuleDefinition } from '../types';
 
 describe('Phase 3: Core Declarative Inference Engine', () => {
@@ -25,8 +25,8 @@ describe('Phase 3: Core Declarative Inference Engine', () => {
   describe('1. Phase 1: Immediate Forward Deduction (Sensor Abstraction Sweep)', () => {
     it('fires R4 immediately from abnormal_noise to produce abnormal_vibration in nominal scenario', () => {
       const result = runForwardChaining(
-        TP3_FACTS,
-        TP3_RULES,
+        DEFAULT_FACTS,
+        DEFAULT_RULES,
         DEFAULT_INITIAL_FACT_IDS,
         DEFAULT_TARGET_GOAL_ID,
         true // immediateOnly = true (Phase 1)
@@ -59,8 +59,8 @@ describe('Phase 3: Core Declarative Inference Engine', () => {
     it('does not fire R4 if abnormal_noise is not present in initial facts', () => {
       const factsWithoutNoise = DEFAULT_INITIAL_FACT_IDS.filter((id) => id !== 'abnormal_noise');
       const result = runForwardChaining(
-        TP3_FACTS,
-        TP3_RULES,
+        DEFAULT_FACTS,
+        DEFAULT_RULES,
         factsWithoutNoise,
         DEFAULT_TARGET_GOAL_ID,
         true
@@ -78,8 +78,8 @@ describe('Phase 3: Core Declarative Inference Engine', () => {
   describe('2. Phase 2: Backward Goal Resolution & Sub-Goal Tree Construction', () => {
     it('decomposes priority_intervention through R3 -> R2 -> R1 and resolves abnormal_vibration from Phase 1 working memory', () => {
       const mixedResult = runMixedChaining(
-        TP3_FACTS,
-        TP3_RULES,
+        DEFAULT_FACTS,
+        DEFAULT_RULES,
         DEFAULT_INITIAL_FACT_IDS,
         'priority_intervention'
       );
@@ -145,8 +145,8 @@ describe('Phase 3: Core Declarative Inference Engine', () => {
     it('verifies that Pure Backward Chaining expands R4 to reach abnormal_noise, resulting in depth 4', () => {
       // In pure backward chaining, forwardDeducedFacts is empty and abnormal_vibration is not in initial facts
       const pureBackward = runBackwardChaining(
-        TP3_FACTS,
-        TP3_RULES,
+        DEFAULT_FACTS,
+        DEFAULT_RULES,
         DEFAULT_INITIAL_FACT_IDS,
         [], // no Phase 1 deductions
         'priority_intervention'
@@ -180,8 +180,8 @@ describe('Phase 3: Core Declarative Inference Engine', () => {
   describe('3. Negative Proof Verification (Scenario 2: cooling_audit)', () => {
     it('verifies cooling_failure cannot be deduced under nominal facts and pinpoints missing low_pressure', () => {
       const result = runMixedChaining(
-        TP3_FACTS,
-        TP3_RULES,
+        DEFAULT_FACTS,
+        DEFAULT_RULES,
         DEFAULT_INITIAL_FACT_IDS,
         'cooling_failure'
       );
@@ -216,8 +216,8 @@ describe('Phase 3: Core Declarative Inference Engine', () => {
     it('verifies What-If Cooling Emergency (Scenario 3) successfully deduces cooling_failure when low_pressure is active', () => {
       const scenario = SCENARIO_PRESETS.find((s) => s.id === 'cooling_emergency')!;
       const result = runMixedChaining(
-        TP3_FACTS,
-        TP3_RULES,
+        DEFAULT_FACTS,
+        DEFAULT_RULES,
         scenario.initialFactIds,
         scenario.targetGoalId
       );
@@ -237,8 +237,8 @@ describe('Phase 3: Core Declarative Inference Engine', () => {
     it('verifies What-If Resource Bottleneck (Scenario 4) proves high_priority but fails priority_intervention', () => {
       const scenario = SCENARIO_PRESETS.find((s) => s.id === 'resource_bottleneck')!;
       const result = runMixedChaining(
-        TP3_FACTS,
-        TP3_RULES,
+        DEFAULT_FACTS,
+        DEFAULT_RULES,
         scenario.initialFactIds,
         scenario.targetGoalId
       );
@@ -262,7 +262,7 @@ describe('Phase 3: Core Declarative Inference Engine', () => {
   describe('4. Mutual Exclusion & Custom Rules Safety', () => {
     it('safely handles cyclic custom rules without infinite loop or stack overflow', () => {
       const customFacts: FactDefinition[] = [
-        ...TP3_FACTS,
+        ...DEFAULT_FACTS,
         {
           id: 'fact_alpha',
           label: { en: 'Fact Alpha' },
@@ -281,7 +281,7 @@ describe('Phase 3: Core Declarative Inference Engine', () => {
 
       // Cyclic rules: Alpha -> Beta and Beta -> Alpha
       const customRules: RuleDefinition[] = [
-        ...TP3_RULES,
+        ...DEFAULT_RULES,
         {
           id: 'R_CYCLE_1',
           premises: ['fact_alpha'],
@@ -334,7 +334,7 @@ describe('Phase 3: Core Declarative Inference Engine', () => {
 
     it('evaluates custom user-defined facts and rules across all 3 strategies', () => {
       const customFacts: FactDefinition[] = [
-        ...TP3_FACTS,
+        ...DEFAULT_FACTS,
         {
           id: 'hydraulic_oil_low',
           label: { en: 'Low Hydraulic Oil Level' },
@@ -352,7 +352,7 @@ describe('Phase 3: Core Declarative Inference Engine', () => {
       ];
 
       const customRules: RuleDefinition[] = [
-        ...TP3_RULES,
+        ...DEFAULT_RULES,
         {
           id: 'R_CUSTOM_CAVITATION',
           premises: ['hydraulic_oil_low', 'abnormal_vibration'],
@@ -403,8 +403,8 @@ describe('Phase 3: Core Declarative Inference Engine', () => {
   describe('5. Strategy Comparator & Algorithmic Benchmark Metrics', () => {
     it('computes live comparative metrics across mixed, forward, and backward', () => {
       const comparison = compareStrategies(
-        TP3_FACTS,
-        TP3_RULES,
+        DEFAULT_FACTS,
+        DEFAULT_RULES,
         DEFAULT_INITIAL_FACT_IDS,
         'priority_intervention'
       );
@@ -431,8 +431,8 @@ describe('Phase 3: Core Declarative Inference Engine', () => {
 
     it('demonstrates off-goal deductions when targetGoal is cooling_failure', () => {
       const comparison = compareStrategies(
-        TP3_FACTS,
-        TP3_RULES,
+        DEFAULT_FACTS,
+        DEFAULT_RULES,
         DEFAULT_INITIAL_FACT_IDS,
         'cooling_failure'
       );
@@ -454,15 +454,15 @@ describe('Phase 3: Core Declarative Inference Engine', () => {
   describe('6. Epistemic Boundaries & Guarantees Analyzer', () => {
     it('generates formal guarantees and dynamic operational alerts', () => {
       const mixedResult = runMixedChaining(
-        TP3_FACTS,
-        TP3_RULES,
+        DEFAULT_FACTS,
+        DEFAULT_RULES,
         DEFAULT_INITIAL_FACT_IDS,
         'priority_intervention'
       );
 
       const analysis = analyzeEpistemicBoundaries(
-        TP3_FACTS,
-        TP3_RULES,
+        DEFAULT_FACTS,
+        DEFAULT_RULES,
         DEFAULT_INITIAL_FACT_IDS,
         mixedResult
       );
@@ -485,8 +485,8 @@ describe('Phase 3: Core Declarative Inference Engine', () => {
   describe('7. Unified executeInference Dispatcher', () => {
     it('executes inference and bundles result, comparison, and epistemic analysis', () => {
       const output = executeInference({
-        facts: TP3_FACTS,
-        rules: TP3_RULES,
+        facts: DEFAULT_FACTS,
+        rules: DEFAULT_RULES,
         initialFactIds: DEFAULT_INITIAL_FACT_IDS,
         targetGoalId: DEFAULT_TARGET_GOAL_ID,
         strategy: 'mixed',

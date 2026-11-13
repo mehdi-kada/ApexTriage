@@ -259,7 +259,7 @@ export function deriveEdgeStyle(
 
   // Inactive hairline edge
   return {
-    stroke: 'var(--border-hairline, #27272a)',
+    stroke: 'var(--border-hairline, #28314a)',
     strokeWidth: 1.25,
     opacity: 0.45,
   };
@@ -326,7 +326,7 @@ export function buildGraphElements({
     addToColumn(col, { type: 'rule', id: r.id });
   }
 
-  // Pre-sort Column 0 (Base facts) for optimal logical alignment with TP 3 rules
+  // Pre-sort Column 0 (Base facts) for optimal logical alignment with domain rules
   if (columns[0]) {
     const preferredOrder = [
       'abnormal_noise',
