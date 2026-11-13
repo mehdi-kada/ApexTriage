@@ -42,8 +42,38 @@ const ACTION_LABELS: Record<string, string> = {
   subgoal_failed: 'Blocked',
 };
 
+export function buildBenchmarkSynthesis(
+  comparison: StrategyComparison,
+  goalLabel: string
+): string {
+  const { mixed, forward, backward } = comparison;
+  const m = mixed.metrics;
+  const f = forward.metrics;
+  const b = backward.metrics;
+
+  if (mixed.success && backward.success && m.maxSubGoalDepth < b.maxSubGoalDepth) {
+    const forwardDetail =
+      f.offGoalDeductions > 0
+        ? `adds ${f.offGoalDeductions} off-goal deduction(s) to working memory (vs ${m.offGoalDeductions} in Mixed)`
+        : 'produces 0 extra facts here only because unrelated rules stay inactive under current observations';
+    return `Mixed Chaining proves "${goalLabel}" at Depth ${m.maxSubGoalDepth} (vs Depth ${b.maxSubGoalDepth} in Pure Backward) using ${m.rulesEvaluated} rule checks, because Phase 1 pre-deduces sensor abstractions before backward search starts. Pure Forward evaluates ${f.rulesEvaluated} rules across passes and ${forwardDetail}; its trace has fewer entries (${f.totalSteps} vs ${m.totalSteps}) only because forward steps omit sub-goal expansion and leaf-verification logs.`;
+  }
+
+  if (f.offGoalDeductions > m.offGoalDeductions) {
+    const statusLabel = mixed.success ? 'proven' : 'unproven';
+    return `On "${goalLabel}" (${statusLabel}), Pure Forward evaluates ${f.rulesEvaluated} rules and adds ${f.offGoalDeductions} off-goal deduction(s) to working memory. Mixed Chaining limits forward work to ${m.rulesEvaluated} rule check(s) (${m.offGoalDeductions} Phase-1 deduction(s)), while Pure Backward evaluates ${b.rulesEvaluated} rule(s) with 0 off-goal deductions.`;
+  }
+
+  if (mixed.success && backward.success && m.maxSubGoalDepth === b.maxSubGoalDepth) {
+    return `No Phase-1 sensor-abstraction rules sit on the "${goalLabel}" proof path, so Mixed and Pure Backward both prove it at Depth ${m.maxSubGoalDepth}. Pure Backward uses ${b.rulesEvaluated} rule check(s) with 0 extra facts; Mixed uses ${m.rulesEvaluated} rule check(s) (${m.offGoalDeductions} Phase-1 extra fact(s)), and Pure Forward uses ${f.rulesEvaluated} rule check(s) (${f.offGoalDeductions} extra fact(s)).`;
+  }
+
+  return `Goal "${goalLabel}" is ${mixed.success ? 'proven' : 'unproven'}: Mixed evaluates ${m.rulesEvaluated} rule(s) (${m.offGoalDeductions} extra fact(s)), Pure Forward evaluates ${f.rulesEvaluated} (${f.offGoalDeductions} extra fact(s)), and Pure Backward evaluates ${b.rulesEvaluated} (${b.offGoalDeductions} extra fact(s)).`;
+}
+
 export const AnalyticalInspector: React.FC<AnalyticalInspectorProps> = ({
   language,
+  strategy,
   targetGoalId,
   facts,
   currentStepIndex,
@@ -213,6 +243,7 @@ export const AnalyticalInspector: React.FC<AnalyticalInspectorProps> = ({
                         onSelectStep={onSelectStep}
                         facts={facts}
                         language={language}
+                        strategy={strategy}
                       />
                     ))}
                   </div>
@@ -224,7 +255,11 @@ export const AnalyticalInspector: React.FC<AnalyticalInspectorProps> = ({
                 <div className="space-y-2 pt-1">
                   <div className="text-[11px] font-mono font-semibold text-emerald-500 flex items-center gap-1.5">
                     <span className="w-1.5 h-1.5 bg-emerald-500 shrink-0" />
-                    <span>Phase 2 · Backward Goal Check</span>
+                    <span>
+                      {strategy === 'mixed'
+                        ? 'Phase 2 · Backward Goal Check'
+                        : 'Backward Goal Check'}
+                    </span>
                   </div>
 
                   <div className="border-l border-hairline ml-2 pl-3 space-y-2">
@@ -237,6 +272,7 @@ export const AnalyticalInspector: React.FC<AnalyticalInspectorProps> = ({
                         onSelectStep={onSelectStep}
                         facts={facts}
                         language={language}
+                        strategy={strategy}
                       />
                     ))}
                   </div>
@@ -261,6 +297,7 @@ export const AnalyticalInspector: React.FC<AnalyticalInspectorProps> = ({
                         onSelectStep={onSelectStep}
                         facts={facts}
                         language={language}
+                        strategy={strategy}
                       />
                     ))}
                   </div>
@@ -273,86 +310,138 @@ export const AnalyticalInspector: React.FC<AnalyticalInspectorProps> = ({
         {/* ========================================================= */}
         {/* TAB 2: STRATEGY BENCHMARK                                 */}
         {/* ========================================================= */}
-        {activeTab === 'benchmark' && (
-          <div className="space-y-5 text-xs">
-            <div>
-              <div className="section-header">Strategy Comparison</div>
-              <p className="text-xs text-muted mt-1 leading-relaxed">
-                How Mixed, Forward, and Backward chaining perform on the current scenario.
-              </p>
+        {activeTab === 'benchmark' && (() => {
+          const m = comparison.mixed.metrics;
+          const f = comparison.forward.metrics;
+          const b = comparison.backward.metrics;
+
+          const minRuleChecks = Math.min(m.rulesEvaluated, f.rulesEvaluated, b.rulesEvaluated);
+          const minOffGoal = Math.min(m.offGoalDeductions, f.offGoalDeductions, b.offGoalDeductions);
+          const minSteps = Math.min(m.totalSteps, f.totalSteps, b.totalSteps);
+
+          const provenDepths = [
+            comparison.mixed.success ? m.maxSubGoalDepth : Infinity,
+            comparison.forward.success ? f.maxSubGoalDepth : Infinity,
+            comparison.backward.success ? b.maxSubGoalDepth : Infinity,
+          ];
+          const minProvenDepth = Math.min(...provenDepths);
+
+          const cellClass = (isBest: boolean) =>
+            isBest
+              ? 'p-2.5 text-center text-xs font-bold text-emerald-500 tabular-nums'
+              : 'p-2.5 text-center text-xs text-primary tabular-nums';
+
+          const synthesisText = buildBenchmarkSynthesis(
+            comparison,
+            getFactLabel(targetGoalId)
+          );
+
+          return (
+            <div className="space-y-5 text-xs">
+              <div>
+                <div className="section-header">Strategy Comparison</div>
+                <p className="text-xs text-muted mt-1 leading-relaxed">
+                  How Mixed, Forward, and Backward chaining perform on the current scenario.
+                </p>
+              </div>
+
+              <div className="border border-hairline divide-y divide-hairline font-mono">
+                <div className="grid grid-cols-4 bg-surface divide-x divide-hairline text-[10px] text-muted font-bold uppercase">
+                  <div className="p-2.5">Metric</div>
+                  <div className="p-2.5 text-center">Mixed</div>
+                  <div className="p-2.5 text-center">Forward</div>
+                  <div className="p-2.5 text-center">Backward</div>
+                </div>
+
+                <div className="grid grid-cols-4 divide-x divide-hairline items-center">
+                  <div className="p-2.5 text-xs text-secondary font-sans">Rule Checks</div>
+                  <div className={cellClass(m.rulesEvaluated === minRuleChecks)}>
+                    {m.rulesEvaluated}
+                  </div>
+                  <div className={cellClass(f.rulesEvaluated === minRuleChecks)}>
+                    {f.rulesEvaluated}
+                  </div>
+                  <div className={cellClass(b.rulesEvaluated === minRuleChecks)}>
+                    {b.rulesEvaluated}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-4 divide-x divide-hairline items-center">
+                  <div className="p-2.5 text-xs text-secondary font-sans">Rules Fired</div>
+                  <div className="p-2.5 text-center text-xs text-primary tabular-nums">
+                    {m.rulesFired}
+                  </div>
+                  <div className="p-2.5 text-center text-xs text-primary tabular-nums">
+                    {f.rulesFired}
+                  </div>
+                  <div className="p-2.5 text-center text-xs text-primary tabular-nums">
+                    {b.rulesFired}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-4 divide-x divide-hairline items-center">
+                  <div className="p-2.5 text-xs text-secondary font-sans">Tree Depth</div>
+                  <div
+                    className={cellClass(
+                      comparison.mixed.success && m.maxSubGoalDepth === minProvenDepth
+                    )}
+                  >
+                    {comparison.mixed.success ? m.maxSubGoalDepth : `${m.maxSubGoalDepth} (—)`}
+                  </div>
+                  <div
+                    className={cellClass(
+                      comparison.forward.success && f.maxSubGoalDepth === minProvenDepth
+                    )}
+                  >
+                    {comparison.forward.success ? f.maxSubGoalDepth : '—'}
+                  </div>
+                  <div
+                    className={cellClass(
+                      comparison.backward.success && b.maxSubGoalDepth === minProvenDepth
+                    )}
+                  >
+                    {comparison.backward.success ? b.maxSubGoalDepth : `${b.maxSubGoalDepth} (—)`}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-4 divide-x divide-hairline items-center">
+                  <div className="p-2.5 text-xs text-secondary font-sans">Extra Facts</div>
+                  <div className={cellClass(m.offGoalDeductions === minOffGoal)}>
+                    {m.offGoalDeductions}
+                  </div>
+                  <div className={cellClass(f.offGoalDeductions === minOffGoal)}>
+                    {f.offGoalDeductions}
+                  </div>
+                  <div className={cellClass(b.offGoalDeductions === minOffGoal)}>
+                    {b.offGoalDeductions}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-4 divide-x divide-hairline items-center">
+                  <div className="p-2.5 text-xs text-secondary font-sans">Trace Steps</div>
+                  <div className={cellClass(m.totalSteps === minSteps)}>
+                    {m.totalSteps}
+                  </div>
+                  <div className={cellClass(f.totalSteps === minSteps)}>
+                    {f.totalSteps}
+                  </div>
+                  <div className={cellClass(b.totalSteps === minSteps)}>
+                    {b.totalSteps}
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-3 bg-surface border border-hairline space-y-1.5">
+                <div className="text-xs font-semibold text-primary">
+                  {t.benchmarkSynthesisTitle}
+                </div>
+                <p className="text-xs text-secondary leading-relaxed">
+                  {synthesisText}
+                </p>
+              </div>
             </div>
-
-            <div className="border border-hairline divide-y divide-hairline font-mono">
-              <div className="grid grid-cols-4 bg-surface divide-x divide-hairline text-[10px] text-muted font-bold uppercase">
-                <div className="p-2.5">Metric</div>
-                <div className="p-2.5 text-center text-emerald-500">Mixed</div>
-                <div className="p-2.5 text-center">Forward</div>
-                <div className="p-2.5 text-center">Backward</div>
-              </div>
-
-              <div className="grid grid-cols-4 divide-x divide-hairline items-center">
-                <div className="p-2.5 text-xs text-secondary font-sans">Total Steps</div>
-                <div className="p-2.5 text-center text-sm font-bold text-emerald-500 tabular-nums">
-                  {comparison.mixed.metrics.totalSteps}
-                </div>
-                <div className="p-2.5 text-center text-xs text-primary tabular-nums">
-                  {comparison.forward.metrics.totalSteps}
-                </div>
-                <div className="p-2.5 text-center text-xs text-primary tabular-nums">
-                  {comparison.backward.metrics.totalSteps}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-4 divide-x divide-hairline items-center">
-                <div className="p-2.5 text-xs text-secondary font-sans">Rules Fired</div>
-                <div className="p-2.5 text-center text-xs font-bold text-emerald-500 tabular-nums">
-                  {comparison.mixed.metrics.rulesFired} / {comparison.mixed.metrics.rulesEvaluated}
-                </div>
-                <div className="p-2.5 text-center text-xs text-primary tabular-nums">
-                  {comparison.forward.metrics.rulesFired} / {comparison.forward.metrics.rulesEvaluated}
-                </div>
-                <div className="p-2.5 text-center text-xs text-primary tabular-nums">
-                  {comparison.backward.metrics.rulesFired} / {comparison.backward.metrics.rulesEvaluated}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-4 divide-x divide-hairline items-center">
-                <div className="p-2.5 text-xs text-secondary font-sans">Tree Depth</div>
-                <div className="p-2.5 text-center text-sm font-bold text-emerald-500 tabular-nums">
-                  {comparison.mixed.metrics.maxSubGoalDepth}
-                </div>
-                <div className="p-2.5 text-center text-xs text-primary tabular-nums">
-                  {comparison.forward.metrics.maxSubGoalDepth}
-                </div>
-                <div className="p-2.5 text-center text-xs text-primary tabular-nums">
-                  {comparison.backward.metrics.maxSubGoalDepth}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-4 divide-x divide-hairline items-center">
-                <div className="p-2.5 text-xs text-secondary font-sans">Extra Facts</div>
-                <div className="p-2.5 text-center text-xs font-bold text-emerald-500 tabular-nums">
-                  {comparison.mixed.metrics.offGoalDeductions}
-                </div>
-                <div className="p-2.5 text-center text-xs text-primary tabular-nums">
-                  {comparison.forward.metrics.offGoalDeductions}
-                </div>
-                <div className="p-2.5 text-center text-xs text-primary tabular-nums">
-                  {comparison.backward.metrics.offGoalDeductions}
-                </div>
-              </div>
-            </div>
-
-            <div className="p-3 bg-surface border border-hairline space-y-1.5">
-              <div className="text-xs font-semibold text-primary">
-                Why Mixed Chaining?
-              </div>
-              <p className="text-xs text-secondary leading-relaxed">
-                {t.benchmarkSynthesisBody}
-              </p>
-            </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* ========================================================= */}
         {/* TAB 3: EPISTEMIC & OPERATIONAL BOUNDARIES                 */}
@@ -431,6 +520,7 @@ interface StepTimelineItemProps {
   onSelectStep: (stepIndex: number) => void;
   facts: FactDefinition[];
   language: Language;
+  strategy: InferenceStrategy;
 }
 
 const StepTimelineItem: React.FC<StepTimelineItemProps> = ({
@@ -440,6 +530,7 @@ const StepTimelineItem: React.FC<StepTimelineItemProps> = ({
   onSelectStep,
   facts,
   language,
+  strategy,
 }) => {
   let markerBg = 'bg-zinc-500';
   if (isSelected) {
@@ -500,12 +591,21 @@ const StepTimelineItem: React.FC<StepTimelineItemProps> = ({
             {step.workingFactsSnapshot.map((factId) => {
               const label =
                 facts.find((f) => f.id === factId)?.label[language] ?? factId;
-              const isP1 = step.forwardDeducedSnapshot.includes(factId);
-              const isP2 = step.backwardProvenSnapshot.includes(factId);
+              const isMixed = strategy === 'mixed';
+              const isForwardDeduced = step.forwardDeducedSnapshot.includes(factId);
+              const isBackwardProven = step.backwardProvenSnapshot.includes(factId);
 
               let badgeColor = 'border-hairline text-secondary';
-              if (isP1) badgeColor = 'border-sky-500/60 text-sky-500';
-              if (isP2) badgeColor = 'border-emerald-500/60 text-emerald-500';
+              let phaseSuffix = '';
+              if (isMixed && isForwardDeduced) {
+                badgeColor = 'border-sky-500/60 text-sky-500';
+                phaseSuffix = ' · P1';
+              } else if (isMixed && isBackwardProven) {
+                badgeColor = 'border-emerald-500/60 text-emerald-500';
+                phaseSuffix = ' · P2';
+              } else if (isForwardDeduced || isBackwardProven) {
+                badgeColor = 'border-emerald-500/60 text-emerald-500';
+              }
 
               return (
                 <span
@@ -513,7 +613,7 @@ const StepTimelineItem: React.FC<StepTimelineItemProps> = ({
                   className={`px-1.5 py-0.5 border bg-canvas text-[10px] ${badgeColor}`}
                 >
                   {label}
-                  {isP1 ? ' · P1' : isP2 ? ' · P2' : ''}
+                  {phaseSuffix}
                 </span>
               );
             })}

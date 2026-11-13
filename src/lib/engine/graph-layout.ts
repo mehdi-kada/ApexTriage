@@ -9,6 +9,7 @@ import { Node, Edge } from '@xyflow/react';
 export type FactNodeStatus =
   | 'initial_proven'
   | 'deduced_phase1'
+  | 'deduced_forward'
   | 'proven_backward'
   | 'active'
   | 'blocked'
@@ -112,14 +113,15 @@ export function deriveFactStatus(
     currentStep.activeNodeIds?.includes(factId) ||
     currentStep.targetFactId === factId;
 
-  // Failed / blocked state
-  if (currentStep.failedFactsSnapshot.includes(factId)) {
-    return { status: 'blocked', isActive };
-  }
-
-  // Phase 1 forward deduced
+  // Forward deduced: Phase 1 sweep in Mixed mode vs Pure Forward saturation
   if (currentStep.forwardDeducedSnapshot.includes(factId)) {
-    return { status: 'deduced_phase1', isActive };
+    const isPureForward =
+      currentStep.phase === 'forward_saturation' ||
+      allSteps.some((s) => s.phase === 'forward_saturation');
+    return {
+      status: isPureForward ? 'deduced_forward' : 'deduced_phase1',
+      isActive,
+    };
   }
 
   // Phase 2 backward proven
@@ -130,6 +132,11 @@ export function deriveFactStatus(
   // Working facts (Initial observations)
   if (currentStep.workingFactsSnapshot.includes(factId)) {
     return { status: 'initial_proven', isActive };
+  }
+
+  // Failed / blocked state (checked after proven/working checks so deduced facts never appear missing)
+  if (currentStep.failedFactsSnapshot.includes(factId)) {
+    return { status: 'blocked', isActive };
   }
 
   // Target goal at final step failed
@@ -237,11 +244,14 @@ export function deriveEdgeStyle(
     };
   }
 
-  // Phase 2 / Initial proven
-  if (
-    (sourceStatus === 'initial_proven' || sourceStatus === 'proven_backward' || sourceStatus === 'fired_phase2') &&
-    (targetStatus === 'initial_proven' || targetStatus === 'proven_backward' || targetStatus === 'fired_phase2')
-  ) {
+  // Phase 2 / Forward Proven / Initial proven
+  const isProvenOrFired = (s: FactNodeStatus | RuleNodeStatus) =>
+    s === 'initial_proven' ||
+    s === 'deduced_forward' ||
+    s === 'proven_backward' ||
+    s === 'fired_phase2';
+
+  if (isProvenOrFired(sourceStatus) && isProvenOrFired(targetStatus)) {
     return {
       stroke: '#10b981', // Emerald
       strokeWidth: 1.5,
@@ -249,7 +259,7 @@ export function deriveEdgeStyle(
     };
   }
 
-  if (sourceStatus === 'initial_proven' || sourceStatus === 'proven_backward' || sourceStatus === 'fired_phase2') {
+  if (isProvenOrFired(sourceStatus)) {
     return {
       stroke: '#10b981',
       strokeWidth: 1.25,

@@ -7,12 +7,14 @@ import {
   ScenarioPreset,
   ReasoningStep,
   RuleDefinition,
+  InferenceStrategy,
 } from '@/lib/engine/types';
 import { SCENARIO_PRESETS, getFactById } from '@/lib/engine/knowledge-base';
 import { DICTIONARY } from '@/lib/i18n';
 
 export interface TelemetrySidebarProps {
   language: Language;
+  strategy?: InferenceStrategy;
   activePresetId: string | null;
   onSelectPreset: (preset: ScenarioPreset) => void;
   facts: FactDefinition[];
@@ -26,6 +28,7 @@ export interface TelemetrySidebarProps {
 
 export const TelemetrySidebar: React.FC<TelemetrySidebarProps> = ({
   language,
+  strategy,
   activePresetId,
   onSelectPreset,
   facts,
@@ -71,9 +74,13 @@ export const TelemetrySidebar: React.FC<TelemetrySidebarProps> = ({
     (id) => !initialFactIds.includes(id)
   );
 
+  const isMixedMode = strategy
+    ? strategy === 'mixed'
+    : currentStep?.phase !== 'forward_saturation';
+
   // Helper to find which rule derived a fact
   const getDeductionSource = (factId: string) => {
-    const isPhase1 = forwardDeducedAtStep.includes(factId);
+    const isPhase1 = isMixedMode && forwardDeducedAtStep.includes(factId);
     // Find rule with conclusion = factId
     const rule = rules.find((r) => r.conclusion === factId);
     const ruleId = rule ? rule.id : 'R?';
@@ -267,7 +274,8 @@ export const TelemetrySidebar: React.FC<TelemetrySidebarProps> = ({
                       isP1 ? 'text-sky-400' : 'text-emerald-400'
                     }`}
                   >
-                    via {deduction.ruleId} ({isP1 ? 'P1' : 'P2'})
+                    via {deduction.ruleId}
+                    {isMixedMode ? ` (${isP1 ? 'P1' : 'P2'})` : ''}
                   </span>
                 </div>
               );

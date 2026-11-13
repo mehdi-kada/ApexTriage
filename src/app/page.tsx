@@ -290,6 +290,7 @@ export default function Home() {
         >
           <TelemetrySidebar
             language={language}
+            strategy={strategy}
             activePresetId={activePresetId}
             onSelectPreset={handleSelectPreset}
             facts={facts}

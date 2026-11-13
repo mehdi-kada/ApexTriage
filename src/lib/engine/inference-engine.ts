@@ -326,6 +326,7 @@ export function runForwardChaining(
         // Rule premises are all met: rule fires
         workingMemory.add(rule.conclusion);
         forwardDeducedFacts.push(rule.conclusion);
+        failedFacts.delete(rule.conclusion);
         firedRuleIds.add(rule.id);
         firedRuleList.push(rule);
         rulesFiredCount++;
@@ -607,6 +608,7 @@ export function runBackwardChaining(
       if (ruleSatisfied) {
         rulesFiredCount++;
         workingMemory.add(factId);
+        failedFacts.delete(factId);
         if (!backwardProvenFacts.includes(factId)) {
           backwardProvenFacts.push(factId);
         }

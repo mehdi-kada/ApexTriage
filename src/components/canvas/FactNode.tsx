@@ -36,6 +36,7 @@ export const FactNode = memo(({ data }: { data: FactNodeData }) => {
       statusText = 'Phase 1';
       statusColor = 'text-sky-500';
       break;
+    case 'deduced_forward':
     case 'proven_backward':
       borderClass = 'border-emerald-500';
       bgClass = 'bg-surface';

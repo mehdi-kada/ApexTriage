@@ -24,12 +24,120 @@ export interface SubGoalTreeViewProps {
   strategy: InferenceStrategy;
 }
 
+function collectUniquePhase1Nodes(node?: SubGoalNode): SubGoalNode[] {
+  if (!node) return [];
+  const seen = new Set<string>();
+  const result: SubGoalNode[] = [];
+
+  function visit(n: SubGoalNode) {
+    if (n.status === 'deduced_phase1' && !seen.has(n.factId)) {
+      seen.add(n.factId);
+      result.push(n);
+    }
+    n.children.forEach(visit);
+  }
+
+  visit(node);
+  return result;
+}
+
+function findTreeNodeByFactId(
+  node: SubGoalNode | undefined,
+  factId: string
+): SubGoalNode | undefined {
+  if (!node) return undefined;
+  if (node.factId === factId) return node;
+  for (const child of node.children) {
+    const match = findTreeNodeByFactId(child, factId);
+    if (match) return match;
+  }
+  return undefined;
+}
+
+export function buildSubGoalTreeCaption({
+  treeMode,
+  mixedTree,
+  backwardTree,
+  targetGoalId,
+  facts,
+  rules,
+  language,
+}: {
+  treeMode: 'mixed' | 'backward';
+  mixedTree?: SubGoalNode;
+  backwardTree?: SubGoalNode;
+  targetGoalId: string;
+  facts: FactDefinition[];
+  rules: RuleDefinition[];
+  language: Language;
+}): string {
+  const mixedDepth = calculateTreeDepth(mixedTree);
+  const backwardDepth = calculateTreeDepth(backwardTree);
+  const getLabel = (id: string) =>
+    facts.find((f) => f.id === id)?.label[language] ?? id;
+  const goalLabel = getLabel(targetGoalId);
+  const phase1Nodes = collectUniquePhase1Nodes(mixedTree);
+
+  if (phase1Nodes.length > 0) {
+    const phase1FactLabels = phase1Nodes
+      .map((n) => `"${getLabel(n.factId)}"`)
+      .join(', ');
+    const phase1RuleIds = phase1Nodes
+      .map(
+        (n) =>
+          (
+            rules.find(
+              (r) => r.conclusion === n.factId && r.tier === 'sensor_abstraction'
+            ) ?? rules.find((r) => r.conclusion === n.factId)
+          )?.id
+      )
+      .filter((id): id is string => Boolean(id))
+      .join(', ');
+
+    if (mixedDepth < backwardDepth) {
+      if (treeMode === 'mixed') {
+        return `Mixed Chaining pre-deduces ${phase1FactLabels} in Phase 1${
+          phase1RuleIds ? ` (via ${phase1RuleIds})` : ''
+        }, so backward search stops at Depth ${mixedDepth} instead of ${backwardDepth}.`;
+      }
+
+      const bwNode = findTreeNodeByFactId(backwardTree, phase1Nodes[0].factId);
+      if (bwNode?.expandedViaRuleId && bwNode.children.length > 0) {
+        const leafLabels = bwNode.children
+          .map((c) => `"${getLabel(c.factId)}"`)
+          .join(' and ');
+        return `Pure Backward Chaining starts with no pre-deduced facts, so it must expand ${bwNode.expandedViaRuleId} down to ${leafLabels} at Depth ${backwardDepth}.`;
+      }
+
+      return `Pure Backward Chaining starts with no pre-deduced facts, so it must recurse down to Depth ${backwardDepth} instead of stopping at Depth ${mixedDepth}.`;
+    }
+
+    if (treeMode === 'mixed') {
+      return `Mixed Chaining pre-deduces ${phase1FactLabels} in Phase 1${
+        phase1RuleIds ? ` (via ${phase1RuleIds})` : ''
+      }, while parallel branches keep max tree depth at ${mixedDepth}.`;
+    }
+
+    return `Pure Backward Chaining expands ${phase1FactLabels} from base observations, reaching Depth ${backwardDepth}.`;
+  }
+
+  const activeTree = treeMode === 'mixed' ? mixedTree : backwardTree;
+  const activeDepth = treeMode === 'mixed' ? mixedDepth : backwardDepth;
+
+  if (activeTree?.status === 'unproven') {
+    return `No Phase 1 sensor-abstraction rules apply to "${goalLabel}". Both Mixed and Pure Backward stop at Depth ${activeDepth} with "${goalLabel}" unproven.`;
+  }
+
+  return `No Phase 1 sensor-abstraction facts appear on the "${goalLabel}" proof path, so both Mixed and Pure Backward resolve it at Depth ${activeDepth}.`;
+}
+
 export const SubGoalTreeView: React.FC<SubGoalTreeViewProps> = ({
   currentTree,
   mixedTree,
   backwardTree,
   facts,
   rules,
+  targetGoalId,
   currentStep,
   language,
   strategy,
@@ -53,8 +161,18 @@ export const SubGoalTreeView: React.FC<SubGoalTreeViewProps> = ({
       ? mixedTree ?? currentTree
       : backwardTree ?? currentTree;
 
-  const mixedDepth = mixedTree ? calculateTreeDepth(mixedTree) : 3;
-  const backwardDepth = backwardTree ? calculateTreeDepth(backwardTree) : 4;
+  const mixedDepth = mixedTree ? calculateTreeDepth(mixedTree) : 0;
+  const backwardDepth = backwardTree ? calculateTreeDepth(backwardTree) : 0;
+
+  const takeawayCaption = buildSubGoalTreeCaption({
+    treeMode,
+    mixedTree: mixedTree ?? (treeMode === 'mixed' ? currentTree : undefined),
+    backwardTree: backwardTree ?? (treeMode === 'backward' ? currentTree : undefined),
+    targetGoalId,
+    facts,
+    rules,
+    language,
+  });
 
   const toggleCollapse = (nodeId: string) => {
     setCollapsedNodeIds((prev) => {
@@ -165,9 +283,7 @@ export const SubGoalTreeView: React.FC<SubGoalTreeViewProps> = ({
 
         {/* Concise Takeaway Note */}
         <div className="mt-8 pt-4 border-t border-hairline text-xs text-secondary max-w-2xl mx-auto text-center">
-          {treeMode === 'mixed'
-            ? 'Mixed Chaining pre-deduces "Abnormal vibration" in Phase 1 (via R4), so backward search stops at Depth 3 instead of 4.'
-            : 'Pure Backward Chaining starts with no pre-deduced facts, so it must expand R4 down to "Abnormal noise" at Depth 4.'}
+          {takeawayCaption}
         </div>
       </div>
     </div>
@@ -311,15 +427,26 @@ const TreeNodeRenderer: React.FC<TreeNodeRendererProps> = ({
 
       {/* Children Branches */}
       {!isCollapsed && hasChildren && (
-        <div className="relative flex justify-center pt-2">
-          {node.children.length > 1 && (
-            <div className="absolute top-0 left-0 right-0 h-[1px] bg-hairline" />
-          )}
+        <div className="flex items-start justify-center">
+          {node.children.map((childNode, idx) => {
+            const isMultiple = node.children.length > 1;
+            const isFirst = idx === 0;
+            const isLast = idx === node.children.length - 1;
 
-          <div className="flex items-start gap-5 sm:gap-8">
-            {node.children.map((childNode) => (
-              <div key={childNode.id} className="relative flex flex-col items-center">
-                <div className="w-[1px] h-4 bg-hairline -mt-2 mb-2" />
+            return (
+              <div
+                key={childNode.id}
+                className={`relative flex flex-col items-center ${
+                  isMultiple ? 'px-2.5 sm:px-4' : ''
+                }`}
+              >
+                {isMultiple && !isFirst && (
+                  <div className="absolute top-0 left-0 right-1/2 h-[1px] bg-hairline" />
+                )}
+                {isMultiple && !isLast && (
+                  <div className="absolute top-0 left-1/2 right-0 h-[1px] bg-hairline" />
+                )}
+                <div className="w-[1px] h-4 bg-hairline" />
                 <TreeNodeRenderer
                   node={childNode}
                   facts={facts}
@@ -332,8 +459,8 @@ const TreeNodeRenderer: React.FC<TreeNodeRendererProps> = ({
                   onToggleCollapse={onToggleCollapse}
                 />
               </div>
-            ))}
-          </div>
+            );
+          })}
         </div>
       )}
     </div>
