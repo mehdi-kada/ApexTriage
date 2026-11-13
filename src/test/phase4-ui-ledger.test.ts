@@ -14,7 +14,6 @@ import {
   executeInference,
   runMixedChaining,
 } from '@/lib/engine/inference-engine';
-import { DICTIONARY } from '@/lib/i18n';
 import { FactDefinition, RuleDefinition } from '@/lib/engine/types';
 
 describe('Phase 4: Spatial Shell, Header & Telemetry Ledger Logic', () => {
@@ -128,8 +127,8 @@ describe('Phase 4: Spatial Shell, Header & Telemetry Ledger Logic', () => {
     it('allows dynamically adding a custom rule and facts', () => {
       const customFact: FactDefinition = {
         id: 'oil_leak',
-        label: { en: 'Oil Leak' },
-        description: { en: 'Fluid under casing' },
+        label: 'Oil Leak',
+        description: 'Fluid under casing',
         category: 'observation',
         defaultInitial: true,
       };
@@ -139,9 +138,7 @@ describe('Phase 4: Spatial Shell, Header & Telemetry Ledger Logic', () => {
         premises: ['oil_leak', 'high_temperature'],
         conclusion: 'probable_failure',
         tier: 'diagnostic',
-        description: {
-          en: 'IF oil leak AND overheating THEN probable failure',
-        },
+        description: 'IF oil leak AND overheating THEN probable failure',
       };
 
       const extendedFacts = [...DEFAULT_FACTS, customFact];
@@ -174,24 +171,6 @@ describe('Phase 4: Spatial Shell, Header & Telemetry Ledger Logic', () => {
       const conclusion = 'probable_failure';
       const isCircular = premises.includes(conclusion);
       expect(isCircular).toBe(true);
-    });
-  });
-
-  describe('5. English Dictionary Completeness', () => {
-    it('verifies all header, sidebar, and ruleBuilder dictionary tokens exist in English', () => {
-      const dict = DICTIONARY.en;
-      expect(dict.header.strategyMixed).toBeTruthy();
-      expect(dict.header.strategyForward).toBeTruthy();
-      expect(dict.header.strategyBackward).toBeTruthy();
-      expect(dict.header.verdictProven).toBeTruthy();
-      expect(dict.header.verdictUnproven).toBeTruthy();
-      expect(dict.sidebar.operationalScenariosTitle).toBeTruthy();
-      expect(dict.sidebar.sensorsLedgerTitle).toBeTruthy();
-      expect(dict.sidebar.workingMemoryTitle).toBeTruthy();
-      expect(dict.sidebar.pressureStateLabel).toBeTruthy();
-      expect(dict.ruleBuilder.modalTitle).toBeTruthy();
-      expect(dict.ruleBuilder.tabRules).toBeTruthy();
-      expect(dict.ruleBuilder.tabFacts).toBeTruthy();
     });
   });
 });

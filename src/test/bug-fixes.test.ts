@@ -32,7 +32,7 @@ import {
 
 describe('Bug Verification & Regression Fixes', () => {
   describe('Bug 1: Pure Forward mode deduced facts are not marked Missing/blocked', () => {
-    it('clears deduced conclusions from failedFacts and derives emerald proven/edge states on nominal forward run', () => {
+    it('clears deduced conclusions from failedFacts and derives proven/edge states on nominal forward run', () => {
       const forward = runForwardChaining(
         DEFAULT_FACTS,
         DEFAULT_RULES,
@@ -68,7 +68,7 @@ describe('Bug Verification & Regression Fixes', () => {
         expect(derived.status).toBe('deduced_forward');
       }
 
-      // Edges on the proven R4 -> R1 -> R2 -> R3 chain must all be emerald, never crimson dashed
+      // Edges on the proven R4 -> R1 -> R2 -> R3 chain must all be indigo, never crimson dashed
       const { nodes, edges } = buildGraphElements({
         facts: DEFAULT_FACTS,
         rules: DEFAULT_RULES,
@@ -77,7 +77,6 @@ describe('Bug Verification & Regression Fixes', () => {
         currentStep: finalStep,
         currentStepIndex: finalStepIndex,
         allSteps: forward.steps,
-        language: 'en',
       });
 
       const provenNodeIds = ['R4', 'R1', 'R2', 'R3'];
@@ -86,17 +85,17 @@ describe('Bug Verification & Regression Fixes', () => {
         expect((ruleNode.data as { status: string }).status).toBe('fired_phase2');
       }
 
-      const emeraldEdgeIds = [
+      const provenEdgeIds = [
         'edge-abnormal_noise-R4',
         'edge-R4-abnormal_vibration',
         'edge-abnormal_vibration-R1',
         'edge-R1-probable_failure',
         'edge-probable_failure-R2',
       ];
-      for (const edgeId of emeraldEdgeIds) {
+      for (const edgeId of provenEdgeIds) {
         const edge = edges.find((e) => e.id === edgeId)!;
         expect(edge).toBeDefined();
-        expect(edge.style?.stroke).toBe('#10b981');
+        expect(edge.style?.stroke).toBe('#6366f1');
         expect(edge.style?.strokeDasharray).toBeUndefined();
       }
 
@@ -177,9 +176,9 @@ describe('Bug Verification & Regression Fixes', () => {
       );
       expect(mixedStatus.status).toBe('deduced_phase1');
 
-      // Edge style for deduced_forward -> fired_phase2 must be emerald
+      // Edge style for deduced_forward -> fired_phase2 must be indigo
       const edgeStyle = deriveEdgeStyle('deduced_forward', 'fired_phase2', false, false);
-      expect(edgeStyle.stroke).toBe('#10b981');
+      expect(edgeStyle.stroke).toBe('#6366f1');
     });
 
     it('renders TelemetrySidebar without (P1)/(P2) tags in forward/backward modes, while preserving them in mixed mode', () => {
@@ -192,7 +191,6 @@ describe('Bug Verification & Regression Fixes', () => {
       );
       const fwdHtml = renderToStaticMarkup(
         React.createElement(TelemetrySidebar, {
-          language: 'en',
           strategy: 'forward',
           activePresetId: 'nominal',
           onSelectPreset: () => {},
@@ -217,7 +215,6 @@ describe('Bug Verification & Regression Fixes', () => {
       );
       const mixedHtml = renderToStaticMarkup(
         React.createElement(TelemetrySidebar, {
-          language: 'en',
           strategy: 'mixed',
           activePresetId: 'nominal',
           onSelectPreset: () => {},
@@ -245,7 +242,6 @@ describe('Bug Verification & Regression Fixes', () => {
 
       const fwdHtml = renderToStaticMarkup(
         React.createElement(AnalyticalInspector, {
-          language: 'en',
           strategy: 'forward',
           targetGoalId: DEFAULT_TARGET_GOAL_ID,
           facts: DEFAULT_FACTS,
@@ -269,7 +265,6 @@ describe('Bug Verification & Regression Fixes', () => {
       });
       const mixedHtml = renderToStaticMarkup(
         React.createElement(AnalyticalInspector, {
-          language: 'en',
           strategy: 'mixed',
           targetGoalId: DEFAULT_TARGET_GOAL_ID,
           facts: DEFAULT_FACTS,
@@ -351,7 +346,6 @@ describe('Bug Verification & Regression Fixes', () => {
         targetGoalId: 'priority_intervention',
         facts: DEFAULT_FACTS,
         rules: DEFAULT_RULES,
-        language: 'en',
       });
       expect(mixedPriorityCaption).toContain('Abnormal Vibration');
       expect(mixedPriorityCaption).toContain('R4');
@@ -364,7 +358,6 @@ describe('Bug Verification & Regression Fixes', () => {
         targetGoalId: 'priority_intervention',
         facts: DEFAULT_FACTS,
         rules: DEFAULT_RULES,
-        language: 'en',
       });
       expect(backwardPriorityCaption).toContain('R4');
       expect(backwardPriorityCaption).toContain('Depth 4');
@@ -385,7 +378,6 @@ describe('Bug Verification & Regression Fixes', () => {
         targetGoalId: 'cooling_failure',
         facts: DEFAULT_FACTS,
         rules: DEFAULT_RULES,
-        language: 'en',
       });
       expect(coolingCaption).toContain('Cooling Failure');
       expect(coolingCaption).toContain('Depth 1');
@@ -412,7 +404,6 @@ describe('Bug Verification & Regression Fixes', () => {
           facts: DEFAULT_FACTS,
           rules: DEFAULT_RULES,
           targetGoalId: 'cooling_failure',
-          language: 'en',
           strategy: 'mixed',
         })
       );

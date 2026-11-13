@@ -61,13 +61,13 @@ describe('Phase 5: Visual Reasoning Canvas & Sub-Goal Tree Workbench', () => {
         premises: ['priority_intervention'],
         conclusion: 'plant_evacuation',
         tier: 'dispatch',
-        description: { en: 'Evacuation' },
+        description: 'Evacuation',
       };
 
       const customFact: FactDefinition = {
         id: 'plant_evacuation',
-        label: { en: 'Plant Evacuation' },
-        description: { en: 'Emergency shutdown' },
+        label: 'Plant Evacuation',
+        description: 'Emergency shutdown',
         category: 'goal',
         defaultInitial: false,
       };
@@ -92,7 +92,6 @@ describe('Phase 5: Visual Reasoning Canvas & Sub-Goal Tree Workbench', () => {
         currentStep: undefined,
         currentStepIndex: 0,
         allSteps: [],
-        language: 'en',
       });
 
       // 11 facts + 5 rules = 16 nodes
@@ -120,7 +119,6 @@ describe('Phase 5: Visual Reasoning Canvas & Sub-Goal Tree Workbench', () => {
         currentStep: undefined,
         currentStepIndex: 0,
         allSteps: [],
-        language: 'en',
       });
 
       // R1: 2 premises + 1 conclusion = 3 edges
@@ -159,7 +157,6 @@ describe('Phase 5: Visual Reasoning Canvas & Sub-Goal Tree Workbench', () => {
         currentStep: undefined,
         currentStepIndex: 0,
         allSteps: [],
-        language: 'en',
       });
 
       const noiseNode = nodes.find((n) => n.id === 'fact-abnormal_noise')!;
@@ -286,9 +283,9 @@ describe('Phase 5: Visual Reasoning Canvas & Sub-Goal Tree Workbench', () => {
     });
 
     it('derives appropriate edge styling corresponding to node states', () => {
-      // Emerald edge for proven facts
+      // Indigo edge for proven facts
       const provenEdgeStyle = deriveEdgeStyle('initial_proven', 'fired_phase2', false, false);
-      expect(provenEdgeStyle.stroke).toBe('#10b981');
+      expect(provenEdgeStyle.stroke).toBe('#6366f1');
       expect(provenEdgeStyle.strokeDasharray).toBeUndefined();
 
       // Sky edge for Phase 1 deduction

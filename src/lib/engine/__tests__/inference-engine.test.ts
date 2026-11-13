@@ -208,9 +208,9 @@ describe('Phase 3: Core Declarative Inference Engine', () => {
       expect(r5Failure?.blockedByExclusion?.factId).toBe('low_pressure');
       expect(r5Failure?.blockedByExclusion?.excludedByFactId).toBe('normal_pressure');
 
-      // English explanation
-      expect(negativeProof?.summary.en).toContain('R5');
-      expect(negativeProof?.summary.en).toContain('mutual exclusion');
+      // Explanation summary
+      expect(negativeProof?.summary).toContain('R5');
+      expect(negativeProof?.summary).toContain('mutual exclusion');
     });
 
     it('verifies What-If Cooling Emergency (Scenario 3) successfully deduces cooling_failure when low_pressure is active', () => {
@@ -265,15 +265,15 @@ describe('Phase 3: Core Declarative Inference Engine', () => {
         ...DEFAULT_FACTS,
         {
           id: 'fact_alpha',
-          label: { en: 'Fact Alpha' },
-          description: { en: 'Alpha' },
+          label: 'Fact Alpha',
+          description: 'Alpha',
           category: 'intermediate',
           defaultInitial: false,
         },
         {
           id: 'fact_beta',
-          label: { en: 'Fact Beta' },
-          description: { en: 'Beta' },
+          label: 'Fact Beta',
+          description: 'Beta',
           category: 'intermediate',
           defaultInitial: false,
         },
@@ -287,14 +287,14 @@ describe('Phase 3: Core Declarative Inference Engine', () => {
           premises: ['fact_alpha'],
           conclusion: 'fact_beta',
           tier: 'diagnostic',
-          description: { en: 'Alpha -> Beta' },
+          description: 'Alpha -> Beta',
         },
         {
           id: 'R_CYCLE_2',
           premises: ['fact_beta'],
           conclusion: 'fact_alpha',
           tier: 'diagnostic',
-          description: { en: 'Beta -> Alpha' },
+          description: 'Beta -> Alpha',
         },
       ];
 
@@ -337,15 +337,15 @@ describe('Phase 3: Core Declarative Inference Engine', () => {
         ...DEFAULT_FACTS,
         {
           id: 'hydraulic_oil_low',
-          label: { en: 'Low Hydraulic Oil Level' },
-          description: { en: 'Tank below threshold' },
+          label: 'Low Hydraulic Oil Level',
+          description: 'Tank below threshold',
           category: 'observation',
           defaultInitial: true,
         },
         {
           id: 'pump_cavitation_risk',
-          label: { en: 'Pump Cavitation Risk' },
-          description: { en: 'Cavitation risk' },
+          label: 'Pump Cavitation Risk',
+          description: 'Cavitation risk',
           category: 'goal',
           defaultInitial: false,
         },
@@ -358,9 +358,7 @@ describe('Phase 3: Core Declarative Inference Engine', () => {
           premises: ['hydraulic_oil_low', 'abnormal_vibration'],
           conclusion: 'pump_cavitation_risk',
           tier: 'diagnostic',
-          description: {
-            en: 'IF low oil AND abnormal vibration THEN pump cavitation risk',
-          },
+          description: 'IF low oil AND abnormal vibration THEN pump cavitation risk',
         },
       ];
 

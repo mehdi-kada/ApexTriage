@@ -16,9 +16,8 @@ import {
   getGoals,
   getObservationAbstractionRules,
 } from '../lib/engine/knowledge-base';
-import { DICTIONARY, getTranslation, formatTemplate } from '../lib/i18n';
 
-describe('Phase 2: Knowledge Representation & Bilingual Layer', () => {
+describe('Phase 2: Knowledge Representation Layer', () => {
   describe('Default Facts Catalog', () => {
     it('contains all 11 canonical domain facts', () => {
       expect(DEFAULT_FACTS).toHaveLength(11);
@@ -36,13 +35,13 @@ describe('Phase 2: Knowledge Representation & Bilingual Layer', () => {
       expect(factIds).toContain('cooling_failure');
     });
 
-    it('has complete labels and descriptions for all facts in English', () => {
+    it('has non-empty labels and descriptions for all facts', () => {
       for (const fact of DEFAULT_FACTS) {
-        expect(fact.label.en).toBeDefined();
-        expect(fact.label.en.trim().length).toBeGreaterThan(0);
+        expect(typeof fact.label).toBe('string');
+        expect(fact.label.trim().length).toBeGreaterThan(0);
 
-        expect(fact.description.en).toBeDefined();
-        expect(fact.description.en.trim().length).toBeGreaterThan(0);
+        expect(typeof fact.description).toBe('string');
+        expect(fact.description.trim().length).toBeGreaterThan(0);
       }
     });
 
@@ -195,36 +194,12 @@ describe('Phase 2: Knowledge Representation & Bilingual Layer', () => {
       expect(ids).toContain('binary_thresholds');
     });
 
-    it('has formal guarantees and practical blind spots in English', () => {
+    it('has formal guarantees and practical blind spots', () => {
       for (const item of EPISTEMIC_BOUNDARIES_CATALOG) {
-        expect(item.formalGuarantee.en).toBeDefined();
-        expect(item.practicalBlindSpot.en).toBeDefined();
-      }
-    });
-  });
-
-  describe('English Dictionary Layer', () => {
-    it('provides complete English dictionary', () => {
-      const en = getTranslation('en');
-
-      expect(en.common.appTitle).toBe('ApexTriage');
-      expect(en.header.strategyMixedShort).toBe('Mixed Chaining');
-      expect(en.inspector.tabTrace).toBe('Trace & Negative Proof');
-    });
-
-    it('formats template strings with variables correctly', () => {
-      const template = 'Step {current} of {total}';
-      const formatted = formatTemplate(template, { current: 3, total: 10 });
-      expect(formatted).toBe('Step 3 of 10');
-    });
-
-    it('ensures all dictionary sections are populated in English', () => {
-      const enKeys = Object.keys(DICTIONARY.en) as (keyof typeof DICTIONARY.en)[];
-      expect(enKeys).toEqual(['common', 'header', 'sidebar', 'canvas', 'inspector', 'ruleBuilder']);
-
-      for (const section of enKeys) {
-        const subKeys = Object.keys(DICTIONARY.en[section]);
-        expect(subKeys.length).toBeGreaterThan(0);
+        expect(typeof item.formalGuarantee).toBe('string');
+        expect(item.formalGuarantee.trim().length).toBeGreaterThan(0);
+        expect(typeof item.practicalBlindSpot).toBe('string');
+        expect(item.practicalBlindSpot.trim().length).toBeGreaterThan(0);
       }
     });
   });

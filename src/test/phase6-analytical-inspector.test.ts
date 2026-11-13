@@ -14,7 +14,6 @@ import {
   compareStrategies,
   analyzeEpistemicBoundaries,
 } from '@/lib/engine/inference-engine';
-import { DICTIONARY } from '@/lib/i18n';
 
 describe('Phase 6: Analytical Inspector Ledger & Strategy Benchmark Logic', () => {
   describe('1. Tab 1: Execution Trace & Proof Audit', () => {
@@ -159,7 +158,7 @@ describe('Phase 6: Analytical Inspector Ledger & Strategy Benchmark Logic', () =
 
       // Guarantees list
       expect(epistemic.guarantees.length).toBeGreaterThanOrEqual(3);
-      expect(epistemic.guarantees[0].en).toContain('Modus Ponens');
+      expect(epistemic.guarantees[0]).toContain('Modus Ponens');
 
       // Canonical 4 boundaries
       expect(epistemic.boundaries).toHaveLength(4);
@@ -206,21 +205,6 @@ describe('Phase 6: Analytical Inspector Ledger & Strategy Benchmark Logic', () =
       const emergencyAlertFactIds = emergencyOutput.epistemic.sensorAlerts.map((a) => a.factId);
       expect(emergencyAlertFactIds).toContain('low_pressure');
       expect(emergencyAlertFactIds).not.toContain('normal_pressure');
-    });
-  });
-
-  describe('4. Inspector Dictionary Completeness in English', () => {
-    it('confirms all Inspector dictionary keys exist in English', () => {
-      const en = DICTIONARY.en.inspector;
-
-      const keys = Object.keys(en) as (keyof typeof en)[];
-      expect(keys.length).toBeGreaterThan(15);
-
-      keys.forEach((k) => {
-        expect(en[k]).toBeDefined();
-        expect(typeof en[k]).toBe('string');
-        expect(en[k].length).toBeGreaterThan(0);
-      });
     });
   });
 });
